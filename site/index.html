@@ -797,7 +797,8 @@ function renderSaison(s,recG){
   const host=$('#ep-saison');host.innerHTML='';const W=Math.max(300,host.clientWidth||500),H=250;const m={l:46,r:14,t:12,b:28};const iw=W-m.l-m.r,ih=H-m.t-m.b;
   const inZ=sa=>!zoomSaison||(sa>=zoomSaison[0]&&sa<=zoomSaison[1]);
   const by=new Map();for(const i of s.rowsV){const sa=saison(R[i][4]);if(!inZ(sa))continue;(by.get(sa)||by.set(sa,[]).get(sa)).push(gd(s.ev,R[i][3]))}
-  const ss=[...by.keys()].sort((a,b)=>a-b);if(!ss.length)return;
+  const ss=[...by.keys()].sort((a,b)=>a-b);
+  if(!ss.length){host.innerHTML=`<div class="vide" style="padding:28px 8px;text-align:center">Aucune performance sur cette période.${zoomSaison?' <button type="button" id="ep-zoom0" class="chip" style="cursor:pointer;border:1px solid var(--bord,#cfdcdc);background:#fff">⤺ Tout afficher</button>':''}</div>`;const z=$('#ep-zoom0');if(z)z.onclick=()=>{zoomSaison=null;renderSaison(s,recG)};return}
   const pts=ss.map(y=>{const a=by.get(y).sort((p,q)=>p-q);return {y,best:a[a.length-1],med:a[Math.floor(a.length/2)],n:a.length}});
   // nuage : une performance = un point, placé selon sa date dans la saison (sept. → août), couleur = club d'origine
   const NU=nuageSaison;const dsai=d=>{const y=Math.floor(d/10000),mo=Math.floor(d/100)%100,j=d%100;const y0=mo>=9?y:y-1;const a=Date.UTC(y0,8,1),b=Date.UTC(y0+1,8,1);return (Date.UTC(y,mo-1,j)-a)/(b-a)};
