@@ -1118,7 +1118,11 @@ for(const k in recsE){const n=recsE[k];if(n[6]!=='d')continue;const p=k.split('|
 const rcTop=new Map();const rcG=r=>r[13]?-r[12]:r[12];
 RA.forEach(r=>{if(r[10]||r[12]==null)return;const k=r[0]+'|'+r[1]+'|'+r[2];const g=rcG(r);const b=rcTop.get(k);if(b===undefined||g>b)rcTop.set(k,g)});
 const rcEstTop=r=>!r[10]&&r[12]!=null&&Math.abs(rcG(r)-rcTop.get(r[0]+'|'+r[1]+'|'+r[2]))<1e-9;
-const AN_REC=Math.floor(LAST/10000)-1;const rcRecent=r=>rcAn(r)>=AN_REC;
+/* record « récent » : établi il y a moins de 3 mois par rapport à la dernière date des données */
+const rcMoisAn=r=>{const m=/^(\d{4})-(\d{2})/.exec(String(r[6]));return m?m[2]+'/'+m[1]:(rcAn(r)||'')};
+const rcCoupe=(()=>{let y=Math.floor(LAST/10000),m=Math.floor(LAST/100)%100-3,d=LAST%100;if(m<1){m+=12;y--}d=Math.min(d,new Date(y,m,0).getDate());return y*10000+m*100+d})();
+const rcNum=r=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(r[9]||''));if(m)return +m[3]*10000+ +m[2]*100+ +m[1];const q=/^(\d{4})-(\d{2})/.exec(String(r[6]));return q?+q[1]*10000+ +q[2]*100+31:0};
+const rcRecent=r=>rcNum(r)>rcCoupe;
 RA.forEach(r=>{const k=r[0]+'|'+r[1];if(!rcOrd.has(k))rcOrd.set(k,rcOrd.size)});
 /* ordre des épreuves : familles (courses, marche, sauts, lancers), puis distance croissante / discipline / poids d'engin */
 const DISC=['Hauteur','Perche','Longueur','Triple','Poids','Disque','Marteau','Javelot'];
@@ -1163,7 +1167,7 @@ function renderRecords(){
   $('#rc-filtres-box').hidden=!fa.length;$('#rc-filtres').innerHTML=fa.join('');$('#rc-filtres').querySelectorAll('a[data-x]').forEach(a=>a.onclick=e=>{e.preventDefault();rcF[a.dataset.x]=null;renderRecords()});
   const fam=FAMS.find(f=>f[0]===rcF.fam);
   $('#rc-titre').textContent=`Records · ${fam[1]}${rcF.sx==='*'?'':rcF.sx==='1'?' · Femmes':' · Hommes'}${rcF.cats==='m'?' · Masters':''}`;
-  $('#rc-note').innerHTML=`${rcF.ev?`<span class="badge top">Épreuve : ${esc(rcF.ev)} <a href="#" id="rc-ev-x" style="color:inherit" title="Retirer le filtre">✕</a></span> `:''}${fr(L.length)} record${L.length>1?'s':''} · toucher un record ouvre l'épreuve.<details><summary>Légende</summary>${rcF.vue==='grille'&&rcF.fam!=='relais'?'<span style="background:var(--vert);color:#fff;padding:1px 6px;border-radius:4px">Case verte</span> : record du club, toutes catégories confondues. <span style="background:#ffe9a8;box-shadow:inset 0 0 0 2px var(--soleil);padding:1px 6px;border-radius:4px">Surbrillance jaune</span> : record établi en '+AN_REC+' ou '+(AN_REC+1)+'.  * : record des PDF absent de l\'historique SI-FFA, conservé tel quel.<br>':''}Pastilles de la liste : <span class="badge top">SI-FFA</span> confirmé par l'historique, <span class="badge" style="background:var(--sable);color:var(--noir)">PDF seul</span> non retrouvé, <span class="badge pb">PDF</span> relais ou non vérifiable.</details>`;
+  $('#rc-note').innerHTML=`${rcF.ev?`<span class="badge top">Épreuve : ${esc(rcF.ev)} <a href="#" id="rc-ev-x" style="color:inherit" title="Retirer le filtre">✕</a></span> `:''}${fr(L.length)} record${L.length>1?'s':''} · toucher un record ouvre l'épreuve.<details><summary>Légende</summary>${rcF.vue==='grille'&&rcF.fam!=='relais'?'<span style="background:var(--vert);color:#fff;padding:1px 6px;border-radius:4px">Case verte</span> : record du club, toutes catégories confondues. <span style="background:#ffe9a8;box-shadow:inset 0 0 0 2px var(--soleil);padding:1px 6px;border-radius:4px">Surbrillance jaune</span> : record établi il y a moins de 3 mois (depuis le '+fmtDateC(rcCoupe)+').  * : record des PDF absent de l\'historique SI-FFA, conservé tel quel.<br>':''}Pastilles de la liste : <span class="badge top">SI-FFA</span> confirmé par l'historique, <span class="badge" style="background:var(--sable);color:var(--noir)">PDF seul</span> non retrouvé, <span class="badge pb">PDF</span> relais ou non vérifiable.</details>`;
   {const x=$('#rc-ev-x');if(x)x.onclick=e=>{e.preventDefault();rcF.ev=null;renderRecords()}}
   const T=$('#rc-table');
   if(!L.length)T.innerHTML='<div class="vide">Aucun record pour cette sélection. Essaie un autre sexe, « Masters » ou efface la recherche.</div>';
@@ -1176,7 +1180,7 @@ function renderRecords(){
       keys.forEach(k=>{const rr=rows.get(k),r0=rr[0];
         if(rcF.fam==='courses'&&r0[0]!==g1){g1=r0[0];hm+=`<div class="rc-sep">${esc(g1==='1/2 Fond'?'Demi-fond':g1==='Fond et Hors Stade'?'Fond et hors stade':g1)}</div>`}
         hm+=`<div class="rc-mc"><div class="t"><b>${esc(r0[1])}</b> <span class="chip">${r0[2]===1?'F':r0[2]===0?'H':'Mixte'}</span></div>`;
-        cats.forEach(c=>{const r=rr.find(x=>x[3]===c);if(!r)return;hm+=`<div class="l${rcRecent(r)?' new':''}${rcEstTop(r)?' top':''}" data-i="${RA.indexOf(r)}"><span class="c">${rcCat(c)}</span><b>${esc(r[4])}${r[8]==='n'?' *':''}</b><span class="a">${esc(abrege(nomRec(r[5])))} · ${rcAn(r)||''}</span></div>`});
+        cats.forEach(c=>{const r=rr.find(x=>x[3]===c);if(!r)return;hm+=`<div class="l${rcRecent(r)?' new':''}${rcEstTop(r)?' top':''}" data-i="${RA.indexOf(r)}"><span class="c">${rcCat(c)}</span><b>${esc(r[4])}${r[8]==='n'?' *':''}</b><span class="a">${esc(abrege(nomRec(r[5])))} · ${rcMoisAn(r)}</span></div>`});
         hm+='</div>'});
       T.innerHTML=hm;T.querySelectorAll('.l[data-i]').forEach(d=>d.onclick=()=>ouvrirEpreuve(RA[+d.dataset.i]));
     }else{
@@ -1185,7 +1189,7 @@ function renderRecords(){
       if(rcF.fam==='courses'&&r0[0]!==g0){g0=r0[0];h+=`<tr class="sep"><td colspan="${cats.length+1}">${esc(g0==='1/2 Fond'?'Demi-fond':g0==='Fond et Hors Stade'?'Fond et hors stade':g0)}</td></tr>`}
       h+=`<tr><td><b>${esc(r0[1])}</b> <span class="chip">${r0[2]===1?'F':r0[2]===0?'H':'Mixte'}</span></td>`;
       cats.forEach(c=>{const r=rr.find(x=>x[3]===c);if(!r){h+='<td class="c vide">·</td>';return}
-        h+=`<td class="c${rcRecent(r)?' new':''}${rcEstTop(r)?' top':''}${r[8]==='n'?' pdf':''}" data-i="${RA.indexOf(r)}" title="${esc(r[1]+' · '+rcCat(r[3])+'\n'+r[4]+' · '+r[5]+'\n'+rcDate(r)+(r[7]?' · '+r[7]:''))}"><b>${esc(r[4])}</b><div class="s n"><span class="nm">${esc(abrege(nomRec(r[5])))}</span>${clb(r[14])}</div><div class="s">${rcAn(r)||''}</div></td>`});
+        h+=`<td class="c${rcRecent(r)?' new':''}${rcEstTop(r)?' top':''}${r[8]==='n'?' pdf':''}" data-i="${RA.indexOf(r)}" title="${esc(r[1]+' · '+rcCat(r[3])+'\n'+r[4]+' · '+r[5]+'\n'+rcDate(r)+(r[7]?' · '+r[7]:''))}"><b>${esc(r[4])}</b><div class="s n"><span class="nm">${esc(abrege(nomRec(r[5])))}</span>${clb(r[14])}</div><div class="s">${rcMoisAn(r)}</div></td>`});
       h+='</tr>'});
     T.innerHTML=h+'</tbody></table>';
     T.querySelectorAll('td.c[data-i]').forEach(td=>td.onclick=()=>ouvrirEpreuve(RA[+td.dataset.i]));
