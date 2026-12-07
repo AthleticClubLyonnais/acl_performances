@@ -585,6 +585,12 @@ function renderSemaine(){
   $('#sem-titre').textContent=`Semaine du ${d0%100} ${Math.floor(d0/100)%100!==Math.floor(d1/100)%100?MOIS[Math.floor(d0/100)%100-1]+' ':''}au ${fmtDate(d1)}`;
   const idx=[];R.forEach((r,i)=>{if(r[4]>=d0&&r[4]<=d1)idx.push(i)});
   const A=idx.map(i=>analyser(i,d0));
+  /* un record battu plusieurs fois dans la semaine : seule la meilleure perf garde le statut (par catégorie, puis au niveau du club) */
+  {const best=(L0,key)=>{const m=new Map();for(const x of L0){const k=key(x),g=gd(x.ev,x.val);if(!m.has(k)||g>m.get(k)+1e-9)m.set(k,g)}return m};
+   const sT=A.filter(x=>x.statut),bc=best(sT,x=>x.ev+'|'+x.sx+'|'+x.cat);
+   for(const x of sT)if(gd(x.ev,x.val)<bc.get(x.ev+'|'+x.sx+'|'+x.cat)-1e-9){x.statut='';x.abs=false;x.ref=null}
+   const sA=A.filter(x=>x.statut&&x.abs),ba=best(sA,x=>x.ev+'|'+x.sx);
+   for(const x of sA)if(gd(x.ev,x.val)<ba.get(x.ev+'|'+x.sx)-1e-9)x.abs=false}
   const RS=(D.relaisrec||[]).filter(e=>e[5]>=d0&&e[5]<=d1);
   const rec=A.filter(a=>(a.statut==='battu')&&a.abs),recCat=A.filter(a=>(a.statut==='battu')&&!a.abs);const egales=A.filter(a=>a.statut==='egal').length;
   const top3=A.filter(a=>a.t3a||a.t3c);
