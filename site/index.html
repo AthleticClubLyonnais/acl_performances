@@ -219,8 +219,11 @@ table.rc-grid{border-collapse:separate;border-spacing:0;font-size:14px}
   .cartes{grid-template-columns:1fr;gap:10px}
   .cartes.liste .perf{grid-template-columns:minmax(0,1fr) auto 30px;gap:1px 8px}
   .cartes.liste .gr{grid-column:2}.cartes.liste .dl{grid-column:3}
-  .cartes.liste .quoi{grid-row:2;grid-column:1}.cartes.liste .badges{grid-row:2;grid-column:2/4;justify-content:flex-end}
-  .cartes.liste .perf .det{grid-row:3}
+  .cartes.liste .perf{grid-template-columns:minmax(0,1fr) auto 30px}
+  .cartes.liste .quoi{grid-row:2;grid-column:1/-1}
+  .cartes.liste .badges{grid-row:3;grid-column:1/-1;flex-wrap:wrap;overflow:visible;justify-content:flex-start;margin-top:3px}
+  .cartes.liste .badge{white-space:normal}
+  .cartes.liste .perf .det{grid-row:4}
   .perf{padding:12px 13px}.perf .grand{font-size:32px}
   .rc-fam{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;gap:6px}
   .rc-fam button{font-size:15px;padding:6px 13px;white-space:nowrap}
