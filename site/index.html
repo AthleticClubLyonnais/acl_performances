@@ -60,6 +60,10 @@ select:focus,input:focus,button:focus-visible{outline:3px solid var(--vert-moyen
 .seg button[aria-pressed=true]{background:var(--vert);color:#fff}
 .btn{background:var(--vert);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-family:var(--titre);text-transform:uppercase;font-weight:600;letter-spacing:.5px;font-size:16px}
 .btn.sec{background:#fff;color:var(--vert);border:1px solid var(--vert)}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0 4px;flex-wrap:wrap}
+.pager[hidden]{display:none}
+.pager .pg-info{color:var(--gris);font-size:14px}
 .btn:hover{filter:brightness(1.08)}
 .grille{display:grid;gap:14px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px}
@@ -311,6 +315,7 @@ nav button .ct{display:none}
   <h2 class="titre" id="sem-titre" style="font-size:26px;color:var(--vert-fonce);margin:4px 0 10px"></h2>
   <div class="grille kpis" id="sem-kpis"></div>
   <div class="cartes" id="sem-cartes"></div>
+  <div class="pager" id="sem-pager" hidden></div>
   <p class="note" style="color:var(--gris);font-size:13px;margin-top:12px" id="sem-note"></p>
 </section>
 
@@ -541,7 +546,8 @@ $('#sous').textContent=`Données de 2003 au ${fmtDate(LAST)} · usage interne au
 $('#head-stats').innerHTML=[[fr(R.length),'performances'],[fr(D.athletes.length),'athlètes'],[EV.length,'épreuves'],[fr((D.recall||[]).length),'records du club']].map(([v,l])=>`<div class="hs"><b>${v}</b><span>${l}</span></div>`).join('');
 
 /* ---------- onglet SEMAINE ---------- */
-const sem={vue:'liste',debut:lundi(LAST),cat:'cat',filtre:'marquants'};
+const sem={vue:'liste',debut:lundi(LAST),cat:'cat',filtre:'marquants',page:0,cle:''};
+const SEM_PAGE=50; /* vignettes par page */
 const semaines=[...new Set(R.map(r=>lundi(r[4])))].sort((a,b)=>a-b);
 /* ---- état des records « à la date » : on ne regarde jamais dans le futur ---- */
 const recDate=w=>w[5]||(+String(w[2]).replace('-','')*100+99);
@@ -599,10 +605,23 @@ function renderSemaine(){
   let L=A.filter(a=>SETS[sem.filtre].has(a));
   const score=a=>(a.statut?(a.abs?5000:4000)-(a.statut==='egal'?100:0):a.t3a?3000-a.pa.rankA*10:a.t3c?2800-a.pc.rankA*10:a.pb?500:0)+a.pc.pct/10;
   L.sort((a,b)=>score(b)-score(a));
-  const MAX=60;const shown=L.slice(0,MAX);
   const nbRel=['marquants','rc','tout'].includes(sem.filtre)?RS.length:0;
-  if(!shown.length&&!nbRel)C.appendChild(el('div','vide','Aucune performance dans cette sélection cette semaine. Choisis « Toutes les perfs » pour tout voir.'));
-  if(nbRel)RS.forEach(e=>{
+  /* pagination : relais d'abord, puis perfs, par groupes de SEM_PAGE */
+  const cle=d0+'|'+sem.filtre;if(sem.cle!==cle){sem.cle=cle;sem.page=0}
+  const total=nbRel+L.length,nbPages=Math.max(1,Math.ceil(total/SEM_PAGE));
+  sem.page=Math.min(Math.max(0,sem.page),nbPages-1);
+  const deb=sem.page*SEM_PAGE,fin=Math.min(total,deb+SEM_PAGE);
+  const relPage=RS.slice(Math.min(deb,nbRel),Math.min(fin,nbRel));
+  const shown=L.slice(Math.max(0,deb-nbRel),Math.max(0,fin-nbRel));
+  const pg=$('#sem-pager');pg.innerHTML='';pg.hidden=nbPages<2;
+  if(nbPages>1){
+    const mk=(lib,p,dis)=>{const b=el('button','btn sec',lib);b.type='button';b.disabled=dis;b.onclick=()=>{sem.page=p;renderSemaine();$('#sem-fil').scrollIntoView({block:'start'})};return b};
+    pg.appendChild(mk('◀ Précédent',sem.page-1,sem.page===0));
+    pg.appendChild(el('span','pg-info',`Page ${sem.page+1} / ${nbPages} · ${deb+1}–${fin} sur ${total}`));
+    pg.appendChild(mk('Suivant ▶',sem.page+1,sem.page>=nbPages-1));
+  }
+  if(!shown.length&&!relPage.length)C.appendChild(el('div','vide','Aucune performance dans cette sélection cette semaine. Choisis « Toutes les perfs » pour tout voir.'));
+  relPage.forEach(e=>{
     const c=el('div','perf rec');c.tabIndex=0;c.setAttribute('role','button');
     c.innerHTML=`<div class="qui">${esc(e[0])}<span class="chip">${esc(e[2])}</span>${clb(e[9])}</div><div class="quoi">Relais · ${e[1]===2?'Mixte':e[1]===1?'F':'H'}</div><div class="gr"><div class="grand">${esc(e[3])}</div></div><div class="badges"><span class="badge or">Record club relais</span></div><div class="det"><div class="ou">${fmtDate(e[5])} · ${esc(e[6])}</div><div class="jl">${esc(e[4])}</div><div class="jl" style="color:var(--gris)">Ancien record : ${esc(e[7])}</div></div>`;
     const bt=el('button','dl','⤓');bt.type='button';bt.title='Télécharger cette vignette en image';bt.setAttribute('aria-label','Télécharger cette vignette en image');
@@ -645,7 +664,7 @@ function renderSemaine(){
     c.onclick=tog;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}};
     C.appendChild(c);
   }
-  $('#sem-note').textContent=`${shown.length+nbRel} performance(s) affichée(s)${L.length>MAX?` sur ${L.length}`:''}. Clique sur une carte pour la développer. Chaque performance est comparée à l'historique d'avant la semaine (jamais au futur). Record club (or) : meilleure performance de l'épreuve toutes catégories ; record catégorie (vert) : record de la catégorie. Top 3 : au moins 30 perfs comparables.`;
+  $('#sem-note').textContent=`${shown.length+relPage.length} performance(s) affichée(s)${total>shown.length+relPage.length?` sur ${total}`:''}. Clique sur une carte pour la développer. Chaque performance est comparée à l'historique d'avant la semaine (jamais au futur). Record club (or) : meilleure performance de l'épreuve toutes catégories ; record catégorie (vert) : record de la catégorie. Top 3 : au moins 30 perfs comparables.`;
 }
 seg('#sem-vue',v=>{sem.vue=v;renderSemaine()});
 $('#sem-prec').onclick=()=>{const i=semaines.filter(w=>w<sem.debut).pop();sem.debut=i||sem.debut;renderSemaine()};
