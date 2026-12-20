@@ -1,0 +1,91 @@
+name: Mise à jour et publication du site
+
+# Même chaîne qu'en local (build/pipeline.py) : BRONZE → SILVER → GOLD → site, puis publication sur GitHub Pages.
+#  - tous les jours, si les entrées (Drive, athle.fr) ont changé depuis la dernière publication
+#  - à chaque push modifiant le code de génération
+#  - à la demande (onglet Actions → « Run workflow »)
+# En plus du local, ce workflow dépose dans le Drive : les classeurs athle.fr (PERFORMANCES_BASE_ATHLE)
+# et le silver / gold (APP_ACL_PERFORMANCES).
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  push:
+    branches: [main]
+    paths: ['build/**', 'pyproject.toml', 'uv.lock', 'site/robots.txt', '.github/workflows/publier.yml']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publier même si un contrôle de cohérence échoue (--force)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # adresse de la page en ligne ; à régler dans Settings → Variables si le dépôt est renommé ou forké
+  SITE_URL: ${{ vars.PAGE_URL || 'https://athleticclublyonnais.github.io/acl_performances/' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.pipeline.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: uv sync
+
+      - name: Bronze, silver, gold et pages
+        id: pipeline
+        env:
+          RCLONE_CLIENT_ID: ${{ secrets.RCLONE_CLIENT_ID }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_TOKEN: ${{ secrets.RCLONE_TOKEN }}
+          GDRIVE_SIFFA_FOLDER_ID: ${{ secrets.GDRIVE_SIFFA_FOLDER_ID }}
+          GDRIVE_RECORDS_FOLDER_ID: ${{ secrets.GDRIVE_RECORDS_FOLDER_ID }}
+          GDRIVE_MANUAL_FOLDER_ID: ${{ secrets.GDRIVE_MANUAL_FOLDER_ID }}
+          GDRIVE_BASE_ATHLE_FOLDER_ID: ${{ secrets.GDRIVE_BASE_ATHLE_FOLDER_ID }}
+          GDRIVE_APP_FOLDER_ID: ${{ secrets.GDRIVE_APP_FOLDER_ID }}
+          # au quotidien, on compare à la page en ligne ; push et lancement manuel reconstruisent toujours
+          PAGE_URL: ${{ github.event_name == 'schedule' && env.SITE_URL || '' }}
+        run: |
+          OPTS="--mode github --previous $SITE_URL"
+          if [ "${{ github.event_name }}" = "schedule" ]; then OPTS="$OPTS --only-if-changed"; fi
+          if [ "${{ inputs.force }}" = "true" ]; then OPTS="$OPTS --force"; fi
+          uv run python build/pipeline.py $OPTS
+
+      - name: Conserver le rapport des records non vérifiés (accessible aux membres du dépôt, 30 jours)
+        if: steps.pipeline.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-records-non-verifies
+          path: out/gold/rapport_records.csv
+          retention-days: 30
+      - uses: actions/configure-pages@v5
+        if: steps.pipeline.outputs.changed == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pipeline.outputs.changed == 'true'
+        with:
+          path: site        # uniquement les pages générées : out/ (données) n'est jamais publié
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

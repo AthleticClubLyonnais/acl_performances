@@ -1,0 +1,6 @@
+# Équivalent pip de pyproject.toml (la référence reste pyproject.toml + uv.lock)
+athletics-performance>=0.3.0
+openpyxl>=3.1
+google-auth>=2.30
+requests>=2.31
+reportlab>=4.0

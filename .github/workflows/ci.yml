@@ -1,0 +1,24 @@
+name: Tests
+
+# Vérifie le code de l'application (jamais les vraies données : les tests utilisent des données fictives).
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['site/**', '**.md']
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: uv sync --group dev
+      - run: uv run ruff check build tests
+      - run: uv run pytest -q

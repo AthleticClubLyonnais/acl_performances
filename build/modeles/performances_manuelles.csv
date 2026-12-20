@@ -1,0 +1,24 @@
+# Performances saisies à la main : à utiliser quand une performance ou un record n'apparaît pas dans les exports SI-FFA.
+# Une ligne par performance. Séparateur « ; », encodage UTF-8. Les lignes commençant par # sont ignorées.
+# Pour saisir une performance : copier un exemple ci-dessous, enlever le # au début, puis remplacer les valeurs.
+# Si la même performance arrive plus tard dans SI-FFA, la ligne est ignorée automatiquement : on peut la laisser.
+#
+# type        : individuelle | relais
+# epreuve     : nom EXACT de l'épreuve dans le classeur de records (ex. 100m, 4 X 100m, 1/2 Marathon, Longueur)
+# sexe        : Homme | Femme | Mixte (Mixte : relais seulement)
+# categorie   : BE MI CA JU ES SE M0 à M7 (Masters) ; pour un relais, la catégorie de l'équipe (BE MI CA JU ES SE VE)
+# performance : comme dans SI-FFA : 12''34   1'02''34   1h14'35''   7m45 (saut ou lancer : mètres)
+# date        : JJ/MM/AAAA
+# lieu        : ville de la compétition
+# licence     : (individuelle) numéro de licence ; si l'athlète est déjà connu, nom et prénom peuvent rester vides
+# nom, prenom : (individuelle) NOM et Prénom
+# annee_naissance : (individuelle, facultatif) ex. 2000
+# vent        : (individuelle, facultatif) ex. +1,2 ; au-dessus de +2,0 la performance ne compte pas pour les records
+# relayeurs   : (relais) les quatre noms séparés par des virgules, avec leur catégorie : Prénom NOM (JUF/07), ...
+# commentaire : libre (non utilisé)
+#
+type;epreuve;sexe;categorie;performance;date;lieu;licence;nom;prenom;annee_naissance;vent;relayeurs;commentaire
+# --- Exemple : performance individuelle (athlète unique) ---
+# individuelle;100m;Femme;SE;11''80;15/11/2026;Villeurbanne;1234567;EXEMPLE;Prénom;2000;+1,2;;Meeting non fédéral
+# --- Exemple : relais ---
+# relais;4 X 100m;Femme;JU;48''90;20/06/2026;Lyon;;;;;;Prénom1 NOM1 (JUF/07), Prénom2 NOM2 (JUF/07), Prénom3 NOM3 (CAF/08), Prénom4 NOM4 (JUF/07);Relais hors SI-FFA

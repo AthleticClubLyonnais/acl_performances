@@ -1,0 +1,30 @@
+[project]
+name = "acl-performances"
+version = "0.1.0"
+description = "Site des performances et records de l'Athletic Club du Lyonnais (application ; la logique métier est dans athletics-performance)"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "athletics-performance>=0.3.0",
+    "openpyxl>=3.1",
+    "reportlab>=4.0",
+    "google-auth>=2.30",
+    "requests>=2.31",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+package = false  # application : pas de paquet à construire
+
+[tool.pytest.ini_options]
+pythonpath = ["build", "tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E9", "F"]

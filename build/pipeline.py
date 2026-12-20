@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Chaîne complète : BRONZE → SILVER → GOLD → site. La même commande en local et sous GitHub Actions.
+
+  BRONZE  Drive (SI-FFA officiel, records, saisies manuelles, exclusions) + athle.fr (4 dernières semaines, 4 clubs)
+  SILVER  fusion des deux, sans doublons (SI-FFA prioritaire), avec LICENCE (club) et PROVENANCE
+  GOLD    records du club
+  SITE    index.html, stade.html, horsstade.html, records.html + data.js
+
+Local (rien n'est écrit dans le Drive ; tout est dans out/ et site/) :
+    uv run python build/pipeline.py
+    uv run python build/pipeline.py --skip-drive --skip-athle      # rejouer sans rien retélécharger (itérer sur le site)
+GitHub Actions (--mode github) : en plus, dépose les classeurs athle.fr dans PERFORMANCES_BASE_ATHLE,
+le silver et le gold dans APP_ACL_PERFORMANCES.
+
+Réglages : variables d'environnement ou fichier .env (voir .env.example).
+"""
+
+import argparse
+import datetime
+import glob
+import hashlib
+import os
+import sys
+
+import acl_settings
+import bronze
+import build_site
+import check_changed
+import memoire_records
+import drive_io
+import silver
+from athletics_performance import Diagnostics
+from athletics_performance.siffa import read_siffa_exports
+
+SILVER = "silver/SILVER_performances.csv"
+GOLD = "gold/GOLD_records_club_latest.xlsx"
+MEMOIRE = "gold/GOLD_records_club_ACL.csv"
+
+
+def construire_silver(out, diag):
+    """Lit les deux bronzes, écrit out/silver/SILVER_performances.csv."""
+    print("SILVER : fusion SI-FFA / athle.fr")
+    siffa = read_siffa_exports(os.path.join(out, "bronze", "siffa"), diag, acl_settings.ACL_SECTIONS)
+    csv_base = bronze.classeurs_en_csv(out, os.path.join(out, "tmp", "base_athle_csv"))
+    base = read_siffa_exports(csv_base, diag, acl_settings.ACL_SECTIONS) if bronze.classeurs_base(out) else []
+    rapport = []
+    rows, stats = silver.construire(siffa, base, diag, rapport)
+    bronze.ecrire_diagnostic(rapport, os.path.join(out, "diagnostic", "fusion_base_athle.csv"))
+    print("     diagnostic ligne par ligne : out/diagnostic/fusion_base_athle.csv (données personnelles : ne pas partager)")
+    silver.ecrire(rows, os.path.join(out, SILVER))
+    print(f"     {len(rows)} lignes : " + ", ".join(f"{k} {v}" for k, v in silver.resume(rows).items()))
+    return stats
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--mode", choices=["local", "github"], default="local")
+    ap.add_argument("--out", default="out", help="dossier de travail (non versionné)")
+    ap.add_argument("--site", default="site", help="dossier des pages générées")
+    ap.add_argument("--semaines", type=int, default=acl_settings.SEMAINES_BASE_ATHLE, help="semaines athle.fr relues")
+    ap.add_argument("--skip-drive", action="store_true", help="ne pas retélécharger le Drive (réutilise out/bronze)")
+    ap.add_argument("--skip-athle", action="store_true", help="ne pas relire athle.fr (réutilise out/bronze/base_athle)")
+    ap.add_argument("--only-if-changed", action="store_true", help="ne rien faire si les entrées sont celles de la page en ligne (PAGE_URL)")
+    ap.add_argument("--reseed-records", action="store_true", help="repartir du classeur de RECORDS_GESTION_AUTOMATIQUE au lieu de GOLD_records_club_ACL.csv")
+    ap.add_argument("--force", action="store_true", help="écrire les pages malgré les contrôles en échec")
+    ap.add_argument("--previous", help="page en ligne (URL) ou fichier index.html précédent, pour les contrôles")
+    a = ap.parse_args(argv)
+    drive_io.charger_env()
+    env = os.environ
+    diag = Diagnostics()
+    github = a.mode == "github"
+    s = None
+
+    print("BRONZE")
+    empreinte_drive = ""
+    if not a.skip_drive:
+        s = drive_io.session(ecriture=github)
+        empreinte_drive = bronze.telecharger_drive(s, env, a.out, reseed=a.reseed_records)
+        print(f"  Drive : {len(os.listdir(os.path.join(a.out, 'bronze', 'siffa')))} CSV SI-FFA, classeur des records, saisies manuelles")
+    if not a.skip_athle:
+        comptes = bronze.lire_base_athle(a.out, a.semaines, diag=diag)
+        print("  athle.fr : " + ", ".join(f"{k} {'échec' if v < 0 else v}" for k, v in comptes.items()))
+        if any(v < 0 for v in comptes.values()) and env.get("GITHUB_ACTIONS"):
+            print("::warning::athle.fr illisible pour un club au moins : les lignes de ce club ne sont pas complétées")
+    empreinte = hashlib.sha256(f"{empreinte_drive}|{bronze.empreinte_dossier(os.path.join(a.out, 'bronze', 'base_athle'))}".encode()).hexdigest()[:16]
+
+    if a.only_if_changed and not check_changed.page_a_change(env.get("PAGE_URL"), empreinte):
+        print("Entrées identiques à la page en ligne : rien à faire.")
+        _sortie("changed", "false")
+        return 0
+
+    construire_silver(a.out, diag)
+    records = sorted(glob.glob(os.path.join(a.out, "bronze", "records", "acl_records_club_*.xlsx")))
+    if not records:
+        raise SystemExit("classeur des records absent de out/bronze/records (lancer sans --skip-drive)")
+    man, excl = (os.path.join(a.out, "bronze", "manuel", n) for n in (bronze.MAN, bronze.EXCL))
+    ajout = memoire_records.completer_colonnes(records[-1])      # idempotent : aussi avec --skip-drive
+    if ajout:
+        print(f"  classeur des records : colonne(s) ajoutée(s) dans la copie locale : {', '.join(ajout)}")
+    args = ["--silver", os.path.join(a.out, SILVER), "--records", records[-1], "--site", a.site,
+            "--gold", os.path.join(a.out, GOLD), "--rapport", os.path.join(a.out, "gold", "rapport_records.csv"),
+            "--inputs-hash", empreinte, "--memoire", os.path.join(a.out, MEMOIRE)]
+    if os.path.isfile(man): args += ["--manuel", man]
+    if os.path.isfile(excl): args += ["--exclusions", excl]
+    if a.previous: args += ["--previous", a.previous]
+    if a.force: args.append("--force")
+    code = build_site.main(args)
+    if code:
+        return code
+
+    if github:
+        print("DRIVE : dépôt des couches")
+        s = s or drive_io.session(ecriture=True)
+        for chemin in bronze.classeurs_base(a.out):
+            drive_io.deposer(s, _exige(env, "GDRIVE_BASE_ATHLE_FOLDER_ID"), chemin)
+        for chemin in (os.path.join(a.out, SILVER), os.path.join(a.out, GOLD), os.path.join(a.out, MEMOIRE)):
+            drive_io.deposer(s, _exige(env, "GDRIVE_APP_FOLDER_ID"), chemin)
+        # point de contrôle daté de la mémoire des records (repartir d'un ancien état : le recopier sous le nom GOLD_records_club_ACL.csv dans APP_ACL_PERFORMANCES)
+        drive_io.deposer(s, _exige(env, "GDRIVE_RECORDS_FOLDER_ID"), os.path.join(a.out, MEMOIRE), nom=f"records_club_ACL_{datetime.date.today():%Y%m%d}.csv")
+        d_pdf = os.path.join(a.site, "pdf")
+        for f in sorted(os.listdir(d_pdf)) if os.path.isdir(d_pdf) else []:
+            drive_io.deposer(s, _exige(env, "GDRIVE_RECORDS_FOLDER_ID"), os.path.join(d_pdf, f))
+        print("  classeurs athle.fr → PERFORMANCES_BASE_ATHLE ; silver, gold et mémoire des records → APP_ACL_PERFORMANCES ; PDF et point de contrôle records_club_ACL_AAAAMMJJ.csv → RECORDS_GESTION_AUTOMATIQUE")
+    _sortie("changed", "true")
+    print(f"\nTerminé. Ouvrir {os.path.join(a.site, 'index.html')} dans un navigateur.")
+    return 0
+
+
+def _exige(env, nom):
+    if not env.get(nom):
+        raise SystemExit(f"{nom} absent (voir .env.example)")
+    return env[nom]
+
+
+def _sortie(cle, valeur):
+    if os.environ.get("GITHUB_OUTPUT"):
+        open(os.environ["GITHUB_OUTPUT"], "a").write(f"{cle}={valeur}\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

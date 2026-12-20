@@ -1,4 +1,24 @@
-.DS_Store
+# Données d'entrée : jamais dans le dépôt, qui est public
+# (noms d'athlètes, dont des mineurs ; liste d'exclusions RGPD ; classeur des records)
+data/
 *.csv
-*.pkl
+!build/modeles/*.csv
+!tests/data/*.csv
+exclusions_licences*.txt
+acl_records_club*.xlsx
+records_club_ACL*.xlsx
+*.xlsx
 .env
+*.json.key
+*service-account*.json
+cle-compte-service*.json
+# Pages générées : publiées par le workflow, jamais commitées
+site/*.html
+site/data.js
+# dossier de travail local (bronze, silver, gold)
+out/
+__pycache__/
+.venv/
+.ruff_cache/
+.pytest_cache/
+site/pdf/
