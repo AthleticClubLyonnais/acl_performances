@@ -1,0 +1,92 @@
+version: '3'
+
+# Commandes courantes. `task` (sans argument) liste tout ; installation : https://taskfile.dev/installation/
+# Les accès Drive sont lus dans .env (voir .env.example).
+
+tasks:
+  default:
+    desc: Lister les commandes
+    silent: true
+    cmds:
+      - task --list
+
+  install:
+    desc: Installer les dépendances (une fois, et après un changement de pyproject.toml / uv.lock)
+    cmds:
+      - uv sync --group dev
+
+  # --- Générer le site ---
+  build:
+    desc: Tout reconstruire en local (Drive + athle.fr → bronze, silver, gold, site) ; n'écrit rien dans le Drive
+    cmds:
+      - uv run python build/pipeline.py
+
+  rebuild:
+    desc: Rejouer sans rien retélécharger (itérer sur le modèle, le silver, le gold)
+    cmds:
+      - uv run python build/pipeline.py --skip-drive --skip-athle
+
+  build:force:
+    desc: Écrire les pages malgré un contrôle de cohérence en échec
+    cmds:
+      - uv run python build/pipeline.py --skip-drive --skip-athle --force
+
+  reseed:
+    desc: Repartir du classeur de RECORDS_GESTION_AUTOMATIQUE au lieu de la mémoire GOLD_records_club_ACL.csv
+    prompt: La mémoire des records locale sera reconstruite depuis le classeur du Drive. Continuer ?
+    cmds:
+      - uv run python build/pipeline.py --reseed-records
+
+  open:
+    desc: Ouvrir le site généré dans le navigateur
+    cmds:
+      - xdg-open site/index.html
+
+  # --- Qualité ---
+  test:
+    desc: Lancer les tests (données fictives)
+    cmds:
+      - uv run pytest -q
+
+  lint:
+    desc: Vérifier le code avec ruff
+    cmds:
+      - uv run ruff check build tests
+
+  check:
+    desc: Ce que fait la CI (lint + tests), à lancer avant un push
+    cmds:
+      - task: lint
+      - task: test
+
+  # --- Dépendances et version ---
+  upgrade:pkg:
+    desc: Passer à la dernière version du package athletics-performance (puis commit de uv.lock)
+    cmds:
+      - uv lock --upgrade-package athletics-performance
+      - uv sync --group dev
+
+  release:
+    desc: "Créer et pousser le tag d'une version, ex. task release VERSION=0.1.0 (CHANGELOG.md et pyproject.toml à jour)"
+    requires:
+      vars: [VERSION]
+    preconditions:
+      - sh: test -z "$(git status --porcelain)"
+        msg: Des modifications ne sont pas commitées.
+      - sh: grep -q '^version = "{{.VERSION}}"' pyproject.toml
+        msg: pyproject.toml n'est pas à la version {{.VERSION}}.
+      - sh: grep -q '^## \[{{.VERSION}}\]' CHANGELOG.md
+        msg: CHANGELOG.md n'a pas de section [{{.VERSION}}].
+    prompt: Créer et pousser le tag v{{.VERSION}} ?
+    cmds:
+      - task: check
+      - git tag -a v{{.VERSION}} -m "Version {{.VERSION}}"
+      - git push origin main v{{.VERSION}}
+
+  # --- Nettoyage ---
+  clean:
+    desc: "Supprimer les pages générées et les caches (garde out/ : bronze, silver, gold)"
+    prompt: Supprimer les pages générées de site/ et les caches ?
+    cmds:
+      - rm -rf site/*.html site/data.js site/pdf .pytest_cache .ruff_cache
+      - find build tests -name __pycache__ -type d -prune -exec rm -rf {} +

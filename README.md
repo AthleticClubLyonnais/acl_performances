@@ -150,6 +150,20 @@ Les relais sont lus dans SI-FFA (`CATEG_RELAIS` pour la catégorie, composition 
 
 À chaque génération, `--rapport` écrit un CSV des records du classeur sans confirmation dans l'historique SI-FFA : `NON RETROUVE` (record individuel absent des données, avec la période : avant 2003, 2003-2019 historique Tassin seul, 2020 et après), plus les lignes `RELAIS …` décrites ci-dessus. Les noms sont anonymisés selon le fichier d'exclusions. Sous GitHub Actions, il est disponible dans l'exécution, rubrique *Artifacts* (`rapport-records-non-verifies`, 30 jours, visible par les membres du dépôt).
 
+### Commandes (Taskfile)
+
+Les commandes courantes sont regroupées dans [Taskfile.yml](Taskfile.yml) ([task](https://taskfile.dev/installation/)) : `task` liste tout.
+
+| Commande | Rôle |
+|---|---|
+| `task install` | installer les dépendances |
+| `task build` / `task rebuild` | tout reconstruire en local / rejouer sans rien retélécharger |
+| `task open` | ouvrir le site généré |
+| `task check` | lint + tests, comme la CI (avant un push) |
+| `task reseed` | repartir du classeur de `RECORDS_GESTION_AUTOMATIQUE` |
+| `task upgrade:pkg` | mettre à jour `athletics-performance` |
+| `task release VERSION=0.1.0` | contrôler puis créer et pousser le tag `v0.1.0` |
+
 ### Utilisation en local
 
 Prérequis : Python ≥ 3.13 et [uv](https://docs.astral.sh/uv/). Une fois : `cp .env.example .env`, le remplir (accès rclone `RCLONE_*`, identifiants des dossiers Drive : voir « Mise en place »), puis `uv sync --group dev`.

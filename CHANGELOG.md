@@ -25,7 +25,7 @@ Première version de l'application : le site est désormais généré par une ch
 - **Contrôles avant publication** (colonnes attendues, baisse de plus de 2 % des performances, recul de la dernière date…) et option `--force`.
 - **Publication conditionnelle** : workflow quotidien `publier.yml`, qui ne republie que si les entrées (Drive, athle.fr) ont changé depuis la page en ligne ; lancement manuel possible.
 - **CI** (`ci.yml`) : `ruff` et 47 tests sur données fictives.
-- Projet géré avec `uv` (`pyproject.toml`, `uv.lock`) ; modèle `.env.example`.
+- Projet géré avec `uv` (`pyproject.toml`, `uv.lock`) ; modèle `.env.example` ; `Taskfile.yml` pour les commandes courantes (`task`).
 
 ### Modifié
 
