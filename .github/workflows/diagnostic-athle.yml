@@ -1,0 +1,67 @@
+name: Diagnostic accès athle.fr
+
+# À lancer à la main (Actions → « Diagnostic accès athle.fr » → Run workflow) quand « athle.fr illisible : timed out » apparaît.
+# Il ne publie rien et n'utilise aucun secret : il teste seulement si athle.fr répond depuis les serveurs GitHub,
+# avec quel User-Agent, en IPv4 / IPv6, et compare avec un autre site français.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Adresse du serveur GitHub (pays, hébergeur)
+        run: |
+          curl -sS -m 20 https://ipinfo.io/json | python3 -c "import sys,json; d=json.load(sys.stdin); print({k: d.get(k) for k in ('ip','city','region','country','org')})" || echo "ipinfo injoignable"
+
+      - name: DNS
+        run: |
+          getent ahosts www.athle.fr || echo "DNS : pas de réponse pour www.athle.fr"
+
+      - name: curl vers athle.fr (IPv4 / IPv6, User-Agent navigateur ou non)
+        run: |
+          URL="https://www.athle.fr/bases/liste.aspx?frmpostback=true&frmbase=resultats&frmmode=1&frmespace=0&frmsaison=2026&frmclub=069106"
+          UA_NAV="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+          UA_PKG="Mozilla/5.0 (compatible; athletics-performance)"
+          t() {   # t <étiquette> <options curl…>
+            etiq="$1"; shift
+            printf '%-34s ' "$etiq"
+            curl -sS -o /dev/null -m 30 -w 'HTTP %{http_code}  connexion %{time_connect}s  TLS %{time_appconnect}s  total %{time_total}s  %{size_download} octets\n' "$@" "$URL" 2>&1 | tail -n1 || true
+          }
+          t "page d'accueil (IPv4)"          -4 -A "$UA_NAV" https://www.athle.fr/
+          t "liste, UA package, IPv4"        -4 -A "$UA_PKG"
+          t "liste, UA package, IPv6"        -6 -A "$UA_PKG"
+          t "liste, UA navigateur, IPv4"     -4 -A "$UA_NAV" -H "Accept-Language: fr-FR,fr;q=0.9" -H "Accept: text/html"
+          t "liste, UA navigateur, IPv6"     -6 -A "$UA_NAV" -H "Accept-Language: fr-FR,fr;q=0.9" -H "Accept: text/html"
+          printf '%-34s ' "témoin : service-public.fr"
+          curl -sS -o /dev/null -m 30 -w 'HTTP %{http_code}  total %{time_total}s\n' https://www.service-public.fr/ 2>&1 | tail -n1 || true
+
+      - name: Même appel que le pipeline (urllib, 30 s)
+        run: |
+          python3 - <<'EOF'
+          import time, urllib.request
+          url = "https://www.athle.fr/bases/liste.aspx?frmpostback=true&frmbase=resultats&frmmode=1&frmespace=0&frmsaison=2026&frmclub=069106"
+          for ua in ("Mozilla/5.0 (compatible; athletics-performance)",
+                     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"):
+              t0 = time.time()
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ua}), timeout=30) as r:
+                      n = len(r.read())
+                  print(f"OK    {n} octets en {time.time() - t0:.1f}s  UA={ua[:40]}…")
+              except Exception as e:
+                  print(f"ÉCHEC {type(e).__name__}: {e} après {time.time() - t0:.1f}s  UA={ua[:40]}…")
+          EOF
+
+      - name: Lecture des résultats
+        run: |
+          cat <<'EOF'
+          Comment lire :
+          - « HTTP 200 » avec le User-Agent navigateur mais échec avec celui du package : athle.fr filtre le User-Agent → corrigeable dans le code.
+          - « HTTP 403 / 429 » : refus explicite (anti-robots) → ralentir, ou passer par le poste local.
+          - Délai dépassé sur tous les essais alors que le site témoin répond : les adresses de GitHub sont bloquées → solution « poste en France qui dépose sur le Drive ».
+          - IPv4 échoue mais IPv6 répond (ou l'inverse) : problème de routage, à signaler ici.
+          EOF

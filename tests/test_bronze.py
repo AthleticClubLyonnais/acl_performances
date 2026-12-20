@@ -95,3 +95,18 @@ def test_completer_colonnes(tmp_path):
     wb2 = load_workbook(f)
     assert [c.value for c in wb2["Records"][1]][-2:] == ["perf_num_comp", "date_exacte"] and "Verification" in wb2.sheetnames
     assert memoire_records.completer_colonnes(str(f)) == []
+
+
+def test_copie_drive_reprise_quand_athle_fr_est_bloque(tmp_path, monkeypatch):
+    """athle.fr illisible : la dernière copie du dossier PERFORMANCES_BASE_ATHLE est reprise (la plus récente si plusieurs)."""
+    import bronze
+    import drive_io
+
+    nom = bronze.nom_classeur_base("ACL")
+    fichiers = [{"id": "1", "name": nom, "modifiedTime": "2026-12-10T10:00:00Z"}, {"id": "2", "name": nom, "modifiedTime": "2026-12-18T10:00:00Z"},
+                {"id": "3", "name": "autre.xlsx", "modifiedTime": "2026-12-19T10:00:00Z"}]
+    pris = []
+    monkeypatch.setattr(drive_io, "lister", lambda s, d: fichiers)
+    monkeypatch.setattr(drive_io, "telecharger", lambda s, f, dest, export=False: (pris.append(f["id"]), open(dest, "wb").write(b"x")))
+    assert bronze.recuperer_copies_drive(None, "dossier", str(tmp_path), ["ACL", "ACT"]) == {"ACL": "2026-12-18"}      # ACT : pas de copie
+    assert pris == ["2"] and (tmp_path / "bronze" / "base_athle" / nom).is_file()

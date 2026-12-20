@@ -186,6 +186,26 @@ def classeurs_base(out):
     return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".xlsx")) if os.path.isdir(d) else []
 
 
+def recuperer_copies_drive(s, dossier_id, out, etiquettes):
+    """athle.fr illisible (ex. serveurs GitHub bloqués) : reprend la dernière copie déposée dans PERFORMANCES_BASE_ATHLE.
+
+    Renvoie {étiquette: date de la copie (AAAA-MM-JJ)} pour les clubs dont une copie a été trouvée.
+    """
+    import drive_io
+
+    fichiers = drive_io.lister(s, dossier_id)
+    d = os.path.join(out, "bronze", "base_athle")
+    os.makedirs(d, exist_ok=True)
+    reprises = {}
+    for e in etiquettes:
+        nom = nom_classeur_base(e)
+        candidats = sorted((f for f in fichiers if f["name"] == nom), key=lambda f: f.get("modifiedTime", ""))
+        if candidats:
+            drive_io.telecharger(s, candidats[-1], os.path.join(d, nom))
+            reprises[e] = candidats[-1].get("modifiedTime", "")[:10]
+    return reprises
+
+
 def classeurs_en_csv(out, dest):
     """Convertit les classeurs athle.fr en CSV temporaires, lisibles par `read_siffa_exports`."""
     from openpyxl import load_workbook

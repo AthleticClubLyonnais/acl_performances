@@ -6,7 +6,7 @@ Tableau de bord de l'Athletic Club du Lyonnais : performances de la semaine, dis
 
 **Le code est public ; les données ne le sont pas.** Le dépôt ne contient aucune donnée : les données restent sur le Drive du club, lues par le workflow grâce à des secrets GitHub (`RCLONE_*`, `GDRIVE_*_FOLDER_ID`). En revanche **la page publiée contient des noms d'athlètes, dont des mineurs** : voir la section Confidentialité.
 
-Version actuelle : **0.1.0** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.2.0** (voir [CHANGELOG.md](CHANGELOG.md)).
 
 ## Fonctionnement
 
@@ -29,7 +29,7 @@ BRONZE (brut, jamais modifié)            SILVER (toutes les performances)      
 | **Site** | `index.html`, `stade.html`, `horsstade.html`, `records.html`, `data.js`, PDF des records | `site/` | publié sur GitHub Pages |
 
 **PROVENANCE** : `SIFFA` (export officiel), `BASE ATHLE` (lu sur athle.fr, absent de SI-FFA), `RECORD HISTORIQUE` (record du classeur sans performance retrouvée ni dans SI-FFA ni sur athle.fr ; ajouté au silver après le calcul des records, **non compté dans les statistiques**, déjà présent dans les records).
-**La règle de l'étoile** : une étoile `*` dans le site (et dans les PDF) signifie « **pas encore confirmé par l'export SI-FFA** » : résultat athle.fr en attente, ou record de l'historique absent de SI-FFA. **SI-FFA est prioritaire sur athle.fr** : elle disparaît d'elle-même quand l'export SI-FFA suivant contient la ligne.
+**La règle de l'étoile** : une étoile `*` dans le site (et dans les PDF) signifie « **non contrôlé dans SI-FFA** » (pas encore confirmé par l'export) : résultat athle.fr en attente, ou record de l'historique absent de SI-FFA. **SI-FFA est prioritaire sur athle.fr** : elle disparaît d'elle-même quand l'export SI-FFA suivant contient la ligne.
 
 ```
 build/
@@ -47,10 +47,12 @@ build/
   check_changed.py  « faut-il reconstruire ? » (empreinte des entrées comparée à la page en ligne)
   acl_settings.py   TOUS les réglages propres à l'ACL (numéros de club, sections, périodes, semaines athle.fr)
   template.html     modèle des pages (HTML, CSS, JavaScript)
+  noms_affichage.py écriture des noms (« Prénom NOM ») sur le site et dans les PDF
+  pdf_records.py    PDF des records (polices et logo dans build/fonts/ et build/assets/)
 tests/              tests, données fictives uniquement
 site/               robots.txt, .nojekyll ; les pages sont générées (jamais commitées)
 out/                dossier de travail local (bronze, silver, gold) : jamais commité
-.github/workflows/  publier.yml (mise à jour quotidienne + publication), ci.yml (tests, ruff)
+.github/workflows/  publier.yml (mise à jour quotidienne + publication), ci.yml (tests, ruff), diagnostic-athle.yml (test manuel d'accès à athle.fr)
 CHANGELOG.md        historique des versions
 ```
 
@@ -162,7 +164,7 @@ Les commandes courantes sont regroupées dans [Taskfile.yml](Taskfile.yml) ([tas
 | `task check` | lint + tests, comme la CI (avant un push) |
 | `task reseed` | repartir du classeur de `RECORDS_GESTION_AUTOMATIQUE` |
 | `task upgrade:pkg` | mettre à jour `athletics-performance` |
-| `task release VERSION=0.1.0` | contrôler puis créer et pousser le tag `v0.1.0` |
+| `task release VERSION=0.2.0` | contrôler puis créer et pousser le tag `v0.2.0` |
 
 ### Utilisation en local
 

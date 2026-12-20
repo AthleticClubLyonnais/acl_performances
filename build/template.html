@@ -486,7 +486,7 @@ function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- données ---------- */
-const PEND_TXT='Pas (encore) dans SI-FFA : résultat lu sur athle.fr, en attente de confirmation';const pd=f=>f?`<span class="pend" title="${PEND_TXT}">*</span>`:'';
+const PEND_TXT='Non contrôlé dans SI-FFA : résultat lu sur athle.fr, en attente de confirmation';const pd=f=>f?`<span class="pend" title="${PEND_TXT}">*</span>`:'';
 const CLUBS=D.clubs||['','ACL','ACD','ACM','ACT'];const clb=i=>i?`<span class="clb k${i}" title="Club d'origine : ${CLUBS[i]}">${CLUBS[i]}</span>`:'';
 const R=D.rows; // [ev,sx,cat,val,date,ath,place]
 const G=v=>v; // goodness helper set per event
@@ -614,7 +614,7 @@ const zone=o==='semaine'?'':o==='hs'?'hs':o==='records'?'records':'stade';
 $$('#onglets button,#sousnav button').forEach(b=>b.onclick=()=>{showOnglet(b.dataset.onglet);window.scrollTo(0,0)});
 function seg(id,fn){const c=$(id);c.querySelectorAll('button').forEach(b=>b.onclick=()=>{c.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)})}
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)))}
-$('#sous').textContent=`Données de 2003 au ${fmtDate(LAST)} · SI-FFA et athle.fr · * : pas encore dans SI-FFA`;
+$('#sous').textContent=`Données de 2003 au ${fmtDate(LAST)} · SI-FFA et athle.fr · * : non contrôlé dans SI-FFA`;
 $('#head-stats').innerHTML=[[fr(R.length),'performances'],[fr(D.athletes.length),'athlètes'],[EV.length,'épreuves'],[fr((D.recall||[]).length),'records du club']].map(([v,l])=>`<div class="hs"><b>${v}</b><span>${l}</span></div>`).join('');
 
 /* ---------- onglet SEMAINE ---------- */
@@ -948,7 +948,7 @@ function renderSaison(s,recG){
   const z0=$('#ep-zoom0');if(z0)z0.onclick=()=>{zoomSaison=null;renderSaison(s,recG)};
   const svg=host.querySelector('svg');svg.onmousemove=ev=>{const r=svg.getBoundingClientRect();const px=(ev.clientX-r.left)*W/r.width;const py=(ev.clientY-r.top)*H/r.height;
     if(NU){let n=null,nd=64;nu.forEach(q=>{if(q.g<lo)return;const d=(q.x-px)**2+(q.py-py)**2;if(d<nd){nd=d;n=q}});
-      if(n){const q=R[n.i];tip(host,`<b>${esc(D.athletes[q[5]])}</b>${q[8]?' · '+CLUBS[q[8]]:''}<br>${fmtPerf(s.ev,q[3])} · ${q[2]}<br>${fmtDateC(q[4])}${q[11]?' * pas encore dans SI-FFA':''} · ${esc(D.places[q[6]])}`,ev.clientX-host.getBoundingClientRect().left,ev.clientY-host.getBoundingClientRect().top);return}}
+      if(n){const q=R[n.i];tip(host,`<b>${esc(D.athletes[q[5]])}</b>${q[8]?' · '+CLUBS[q[8]]:''}<br>${fmtPerf(s.ev,q[3])} · ${q[2]}<br>${fmtDateC(q[4])}${q[11]?' * non contrôlé dans SI-FFA':''} · ${esc(D.places[q[6]])}`,ev.clientX-host.getBoundingClientRect().left,ev.clientY-host.getBoundingClientRect().top);return}}
     let b=null,bd=1e9;pts.forEach(p=>{const d=Math.abs(X(p.y)-px);if(d<bd){bd=d;b=p}});if(!b||bd>40){untip(host);return}
     tip(host,`<b>Saison ${b.y-1}/${String(b.y).slice(2)}</b><br>Meilleure : ${fmtPerf(s.ev,unG(s.ev,b.best))}<br><span style="color:#8fd0c5">cliquer pour le détail</span><br>Médiane : ${fmtPerf(s.ev,unG(s.ev,b.med))}<br>${fr(b.n)} perf(s)`,ev.clientX-host.getBoundingClientRect().left,ev.clientY-host.getBoundingClientRect().top)};
   svg.onmouseleave=()=>untip(host);
@@ -1100,7 +1100,7 @@ function ageChart(host,ev,sx,series){
     hv.innerHTML=g;
     let h=`<b>${catLabel(Math.floor(a))} · ${moisDe(a)}</b>`;
     if(showB&&bn)h+=`<br><span style="color:#8fd0c5">Club</span> : 80 % entre ${fmtPerf(ev,unG(ev,mn?bn.p90:bn.p10))} et ${fmtPerf(ev,unG(ev,mn?bn.p10:bn.p90))}<br>médiane ${fmtPerf(ev,unG(ev,bn.p50))} · ${fr(bn.n)} perfs`;
-    if(np){const q=R[np.i];h+=`<br><b style="color:#f2b134">${esc(series[np.si].name)}</b> : ${fmtPerf(ev,q[3])}${np.v?'':' (vent > 2 m/s)'}<br>${fmtDateC(q[4])}${q[11]?' * pas encore dans SI-FFA':''} · ${esc(D.places[q[6]])}`}
+    if(np){const q=R[np.i];h+=`<br><b style="color:#f2b134">${esc(series[np.si].name)}</b> : ${fmtPerf(ev,q[3])}${np.v?'':' (vent > 2 m/s)'}<br>${fmtDateC(q[4])}${q[11]?' * non contrôlé dans SI-FFA':''} · ${esc(D.places[q[6]])}`}
     const hb=host.getBoundingClientRect();tip(host,h,Math.min(Math.max(cl.clientX-hb.left,90),hb.width-90),cl.clientY-hb.top)};
   svg.onmousemove=move;svg.ontouchstart=move;svg.ontouchmove=move;
   svg.onmouseleave=()=>{untip(host);hv.innerHTML=''};
@@ -1262,7 +1262,7 @@ const rcTop=new Map();const rcG=r=>r[13]?-r[12]:r[12];
 RA.forEach(r=>{if(r[10]||r[12]==null)return;const k=r[0]+'|'+r[1]+'|'+r[2];const g=rcG(r);const b=rcTop.get(k);if(b===undefined||g>b)rcTop.set(k,g)});
 (function(){const L=D.pdfs||[];if(!L.length)return;const c=document.getElementById('rc-pdf');L.forEach(x=>{const a=document.createElement('a');a.href=x[1];a.textContent=x[0];a.setAttribute('download','');a.style.cssText='padding:8px 14px;border:1px solid #007377;border-radius:8px;background:#fff;color:#007377;text-decoration:none;font-size:15px;font-weight:600';c.appendChild(a)});document.getElementById('rc-pdf-box').hidden=false})();
 const rcEstTop=r=>!r[10]&&r[12]!=null&&Math.abs(rcG(r)-rcTop.get(r[0]+'|'+r[1]+'|'+r[2]))<1e-9;
-/* record « récent » : établi il y a moins de 3 mois par rapport à la dernière date des données */
+/* record « récent » : établi dans les 3 derniers mois par rapport à la dernière date des données */
 const rcMoisAn=r=>{const m=/^(\d{4})-(\d{2})/.exec(String(r[6]));return m?m[2]+'/'+m[1]:(rcAn(r)||'')};
 const rcCoupe=(()=>{let y=Math.floor(LAST/10000),m=Math.floor(LAST/100)%100-3,d=LAST%100;if(m<1){m+=12;y--}d=Math.min(d,new Date(y,m,0).getDate());return y*10000+m*100+d})();
 const rcNum=r=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(r[9]||''));if(m)return +m[3]*10000+ +m[2]*100+ +m[1];const q=/^(\d{4})-(\d{2})/.exec(String(r[6]));return q?+q[1]*10000+ +q[2]*100+31:0};
@@ -1272,7 +1272,7 @@ RA.forEach(r=>{const k=r[0]+'|'+r[1];if(!rcOrd.has(k))rcOrd.set(k,rcOrd.size)});
 const DISC=['Hauteur','Perche','Longueur','Triple','Poids','Disque','Marteau','Javelot'];
 const EVF=EV.map(e=>famDe([e.groupe]));
 const evRank=(()=>{const key=e=>{const n=e.nom;let d=0;
-  if(/marathon/i.test(n))d=/1\/2/.test(n)?21097:42195;else if(/heure/i.test(n))d=/marche/i.test(n)?12000:15000;
+  if(/marathon/i.test(n))d=/1\/2/.test(n)?21097:42195;else if(/24\s*heures/i.test(n))d=200000;else if(/heure/i.test(n))d=/marche/i.test(n)?12000:15000;
   else{const m=n.replace(/(\d)\s+(?=\d)/g,'$1').match(/(\d+(?:[.,]\d+)?)\s*(km|m)\b/i);d=m?parseFloat(m[1].replace(',','.'))*(/km/i.test(m[2])?1000:1):0}
   const par=(n.match(/\((\d+(?:\.\d+)?)/)||[])[1];const di=DISC.findIndex(x=>n.startsWith(x));
   return [GRP_ORDRE.indexOf(e.groupe),di<0?0:di,d,/salle|piste courte/i.test(n)?1:0,par?parseFloat(par):0,n]};
@@ -1296,7 +1296,7 @@ const estM=c=>c==='VE'||/^M\d$/.test(c);
 function rcBase(){const q=nk(rcF.q).trim();return RA.filter(r=>(rcF.sx==='*'||String(r[2])===rcF.sx)&&(rcF.cats==='m'?estM(r[3]):!estM(r[3]))&&(!rcF.ev||r[1]===rcF.ev)&&(!q||nk(r[1]+' '+r[5]+' '+r[7]+' '+r[0]).includes(q)))}
 const rcFiltre=base=>base.filter(r=>famDe(r)===rcF.fam&&(!rcF.yr||rcAn(r)===rcF.yr)&&(!rcF.ath||(!r[10]&&nomRec(r[5])===rcF.ath)))
 const rcPdf=r=>r[8]==='n'||!!r[15];
-function rcBadge(r){if(r[15]&&r[8]!=='n'&&r[8]!=='d')return '<span class="badge" style="background:var(--sable);color:var(--noir)" title="Lu sur athle.fr : pas encore dans SI-FFA">athle.fr *</span>';return r[8]==='d'?'<span class="badge or" title="Performance des données SI-FFA meilleure que le record du classeur">Nouveau</span>':r[8]==='v'?'<span class="badge top" title="Record confirmé par l\'historique SI-FFA">SI-FFA</span>':r[8]==='n'?'<span class="badge" style="background:var(--sable);color:var(--noir)" title="Record des PDF du club, absent de l\'historique SI-FFA disponible">PDF seul</span>':'<span class="badge pb" title="Relais ou épreuve non vérifiable avec l\'historique">PDF</span>'}
+function rcBadge(r){if(r[15]&&r[8]!=='n'&&r[8]!=='d')return '<span class="badge" style="background:var(--sable);color:var(--noir)" title="Lu sur athle.fr : non contrôlé dans SI-FFA">athle.fr *</span>';return r[8]==='d'?'<span class="badge or" title="Performance des données SI-FFA meilleure que le record du classeur">Nouveau</span>':r[8]==='v'?'<span class="badge top" title="Record confirmé par l\'historique SI-FFA">SI-FFA</span>':r[8]==='n'?'<span class="badge" style="background:var(--sable);color:var(--noir)" title="Record des PDF du club, absent de l\'historique SI-FFA disponible">PDF seul</span>':'<span class="badge pb" title="Relais ou épreuve non vérifiable avec l\'historique">PDF</span>'}
 const rcDate=r=>r[9]?r[9]:fmtMois(r[6]);
 const abrege=n=>{const p=String(n).trim().split(/\s+/);return p.length<2?n:p[0]+' '+p.slice(1).join(' ')};
 function ouvrirEpreuve(r){const id=EV.findIndex(e=>e.nom===r[1]);if(id<0||r[2]>1||r[10])return false;ep.ev=id;ep.sx=r[2];ep.cat=CATS.includes(r[3])?r[3]:'*';ep.test=null;$('#ep-test').value='';showOnglet('epreuve');window.scrollTo({top:0});return true}
@@ -1312,7 +1312,7 @@ function renderRecords(){
   $('#rc-filtres-box').hidden=!fa.length;$('#rc-filtres').innerHTML=fa.join('');$('#rc-filtres').querySelectorAll('a[data-x]').forEach(a=>a.onclick=e=>{e.preventDefault();rcF[a.dataset.x]=null;renderRecords()});
   const fam=FAMS.find(f=>f[0]===rcF.fam);
   $('#rc-titre').textContent=`Records · ${fam[1]}${rcF.sx==='*'?'':rcF.sx==='1'?' · Femmes':' · Hommes'}${rcF.cats==='m'?' · Masters':''}`;
-  $('#rc-note').innerHTML=`${rcF.ev?`<span class="badge top">Épreuve : ${esc(rcF.ev)} <a href="#" id="rc-ev-x" style="color:inherit" title="Retirer le filtre">✕</a></span> `:''}${fr(L.length)} record${L.length>1?'s':''} · toucher un record ouvre l'épreuve.<details><summary>Légende</summary>${rcF.vue==='grille'&&rcF.fam!=='relais'?'<span style="background:var(--vert);color:#fff;padding:1px 6px;border-radius:4px">Case verte</span> : record du club, toutes catégories confondues. <span style="background:#ffe9a8;box-shadow:inset 0 0 0 2px var(--soleil);padding:1px 6px;border-radius:4px">Surbrillance jaune</span> : record établi il y a moins de 3 mois (depuis le '+fmtDateC(rcCoupe)+').  * : performance ou record absent de SI-FFA (record des PDF conservé tel quel, ou résultat athle.fr pas encore confirmé).<br>':''}Pastilles de la liste : <span class="badge top">SI-FFA</span> confirmé par l'historique, <span class="badge" style="background:var(--sable);color:var(--noir)">PDF seul</span> non retrouvé, <span class="badge pb">PDF</span> relais ou non vérifiable.</details>`;
+  $('#rc-note').innerHTML=`${rcF.ev?`<span class="badge top">Épreuve : ${esc(rcF.ev)} <a href="#" id="rc-ev-x" style="color:inherit" title="Retirer le filtre">✕</a></span> `:''}${fr(L.length)} record${L.length>1?'s':''} · toucher un record ouvre l'épreuve.<details><summary>Légende</summary>${rcF.vue==='grille'&&rcF.fam!=='relais'?'<span style="background:var(--vert);color:#fff;padding:1px 6px;border-radius:4px">Case verte</span> : record du club, toutes catégories confondues. <span style="background:#ffe9a8;box-shadow:inset 0 0 0 2px var(--soleil);padding:1px 6px;border-radius:4px">Surbrillance jaune</span> : record établi dans les 3 derniers mois (depuis le '+fmtDateC(rcCoupe)+').  * : non contrôlé dans SI-FFA (record des PDF conservé tel quel, ou résultat lu sur athle.fr).<br>':''}Pastilles de la liste : <span class="badge top">SI-FFA</span> confirmé par l'historique, <span class="badge" style="background:var(--sable);color:var(--noir)">PDF seul</span> non retrouvé, <span class="badge pb">PDF</span> relais ou non vérifiable.</details>`;
   {const x=$('#rc-ev-x');if(x)x.onclick=e=>{e.preventDefault();rcF.ev=null;renderRecords()}}
   const T=$('#rc-table');
   if(!L.length)T.innerHTML='<div class="vide">Aucun record pour cette sélection. Essaie un autre sexe, « Masters » ou efface la recherche.</div>';

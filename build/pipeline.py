@@ -65,6 +65,7 @@ def main(argv=None):
     ap.add_argument("--reseed-records", action="store_true", help="repartir du classeur de RECORDS_GESTION_AUTOMATIQUE au lieu de GOLD_records_club_ACL.csv")
     ap.add_argument("--force", action="store_true", help="écrire les pages malgré les contrôles en échec")
     ap.add_argument("--previous", help="page en ligne (URL) ou fichier index.html précédent, pour les contrôles")
+    ap.add_argument("--maj-base-athle-drive", action="store_true", help="déposer dans PERFORMANCES_BASE_ATHLE les classeurs athle.fr qui viennent d'être lus (à lancer depuis un poste où athle.fr répond : le workflow GitHub s'en sert si athle.fr lui est bloqué)")
     ap.add_argument("--site-version", help="version affichée sur le site (défaut : SITE_VERSION, sinon le dernier tag git)")
     a = ap.parse_args(argv)
     drive_io.charger_env()
@@ -77,6 +78,7 @@ def main(argv=None):
 
     print("BRONZE")
     empreinte_drive = ""
+    frais = set()
     if not a.skip_drive:
         s = drive_io.session(ecriture=github)
         empreinte_drive = bronze.telecharger_drive(s, env, a.out, reseed=a.reseed_records)
@@ -84,8 +86,25 @@ def main(argv=None):
     if not a.skip_athle:
         comptes = bronze.lire_base_athle(a.out, a.semaines, diag=diag)
         print("  athle.fr : " + ", ".join(f"{k} {'échec' if v < 0 else v}" for k, v in comptes.items()))
-        if any(v < 0 for v in comptes.values()) and env.get("GITHUB_ACTIONS"):
-            print("::warning::athle.fr illisible pour un club au moins : les lignes de ce club ne sont pas complétées")
+        echecs = [k for k, v in comptes.items() if v < 0]
+        frais = {k for k, v in comptes.items() if v >= 0}
+        if echecs and env.get("GDRIVE_BASE_ATHLE_FOLDER_ID") and (github or a.maj_base_athle_drive or not a.skip_drive):
+            s = s or drive_io.session(ecriture=github)
+            reprises = bronze.recuperer_copies_drive(s, env["GDRIVE_BASE_ATHLE_FOLDER_ID"], a.out, echecs)
+            for k, jour in reprises.items():
+                age = (datetime.date.today() - datetime.date.fromisoformat(jour)).days if jour else 99
+                print(f"  athle.fr illisible pour {k} : dernière copie du Drive reprise ({jour}, {age} jour(s))")
+                if github:
+                    print(f"::warning::athle.fr inaccessible depuis GitHub pour {k} : copie du Drive du {jour} utilisée" + (" (ANCIENNE : relancer pipeline.py --maj-base-athle-drive depuis un poste local)" if age > 3 else ""))
+            echecs = [k for k in echecs if k not in reprises]
+        if echecs and env.get("GITHUB_ACTIONS"):
+            print(f"::warning::athle.fr illisible et aucune copie du Drive pour {', '.join(echecs)} : les lignes de ces clubs ne sont pas complétées")
+        if a.maj_base_athle_drive:
+            s_ecr = drive_io.session(ecriture=True)
+            for chemin in bronze.classeurs_base(a.out):
+                if os.path.basename(chemin) in {bronze.nom_classeur_base(k) for k in frais}:
+                    drive_io.deposer(s_ecr, _exige(env, "GDRIVE_BASE_ATHLE_FOLDER_ID"), chemin)
+            print(f"  classeurs athle.fr ({', '.join(sorted(frais)) or 'aucun'}) déposés dans PERFORMANCES_BASE_ATHLE")
     empreinte = hashlib.sha256(f"{empreinte_drive}|{bronze.empreinte_dossier(os.path.join(a.out, 'bronze', 'base_athle'))}|{site_version}".encode()).hexdigest()[:16]      # un nouveau tag change l'empreinte : la page est republiée
 
     if a.only_if_changed and not check_changed.page_a_change(env.get("PAGE_URL"), empreinte):
@@ -116,7 +135,8 @@ def main(argv=None):
         print("DRIVE : dépôt des couches")
         s = s or drive_io.session(ecriture=True)
         for chemin in bronze.classeurs_base(a.out):
-            drive_io.deposer(s, _exige(env, "GDRIVE_BASE_ATHLE_FOLDER_ID"), chemin)
+            if os.path.basename(chemin) in {bronze.nom_classeur_base(k) for k in frais}:      # pas de redépôt d'une copie reprise du Drive (elle paraîtrait récente)
+                drive_io.deposer(s, _exige(env, "GDRIVE_BASE_ATHLE_FOLDER_ID"), chemin)
         for chemin in (os.path.join(a.out, SILVER), os.path.join(a.out, GOLD), os.path.join(a.out, MEMOIRE)):
             drive_io.deposer(s, _exige(env, "GDRIVE_APP_FOLDER_ID"), chemin)
         # point de contrôle daté de la mémoire des records (repartir d'un ancien état : le recopier sous le nom GOLD_records_club_ACL.csv dans APP_ACL_PERFORMANCES)

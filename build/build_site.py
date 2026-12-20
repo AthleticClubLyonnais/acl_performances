@@ -16,6 +16,7 @@ Le script s'arrête (code 1) sans rien écrire si un contrôle échoue ; --force
 import argparse, collections, csv, datetime, hashlib, json, os, re, sys, urllib.request
 
 import gold, silver
+from noms_affichage import noms_relais, prenom_nom
 
 from athletics_performance.club_records import (
     analyze_relays, read_records_workbook, unverified_records_report,
@@ -89,13 +90,18 @@ def construire_donnees(H, RECS, EX, relais_patches=None, relais_events=(), relai
         attente = 1 if h.source == silver.BASE else 0      # lue sur athle.fr, pas encore confirmée par SI-FFA (*)
         rows.append([evs[ev], SEX_IDX[h.sex], cat, round(h.value, 2), di, aths[key][0], places[pl], wv, ci, pt, nv, attente])
         textes.append(h.perf_text)
+    # noms des records (classeur : « Nom Prénom », casse variable) → « Prénom NOM » : d'abord l'écriture exacte d'un athlète connu des données
+    # (mêmes mots, quel que soit l'ordre), à défaut la règle de noms_affichage.prenom_nom
+    canon = {tk(nm): nm for _, nm in aths.values()}
+    nom_ath = lambda s: canon.get(tk(s or '')) or prenom_nom(s)
+    equipe = lambda t: noms_relais(t, detail=True, nom_complet=nom_ath) if t else t
     rec = {}
     for r in RECS:
         if r.exists and r.is_individual and r.sex in ('M', 'F') and r.event in evs:
             cat = r.category; cat = 'M' + cat[3:] if cat.startswith('VEM') else cat
             v = r.value_effective
             if v in (None, ''): continue
-            rec[f"{evs[r.event]}|{SEX_IDX[r.sex]}|{cat}"] = [r.performance, EX.text(r.athlete.title()), r.date_record, r.place or '', round(float(v), 2)]
+            rec[f"{evs[r.event]}|{SEX_IDX[r.sex]}|{cat}"] = [r.performance, EX.text(nom_ath(r.athlete)), r.date_record, r.place or '', round(float(v), 2)]
     athname = {i: nm for i, nm in aths.values()}
     byk = collections.defaultdict(list)
     for r in rows:
@@ -138,8 +144,7 @@ def construire_donnees(H, RECS, EX, relais_patches=None, relais_events=(), relai
         st = 'n' if v == 'NON RETROUVE' else ('v' if v else 'p')
         cat = d.category; cat = 'M' + cat[3:] if cat.startswith('VEM') else cat
         ath = d.athlete or ''
-        if not rel: ath = ath.title()
-        ath = EX.text(ath)
+        ath = EX.text(equipe(ath) if rel else nom_ath(ath))      # « Prénom NOM » partout
         ex = d.exact_date or ''
         if isinstance(ex, (datetime.date, datetime.datetime)): ex = ex.strftime('%d/%m/%Y')
         v_ = d.value_effective
@@ -156,11 +161,11 @@ def construire_donnees(H, RECS, EX, relais_patches=None, relais_events=(), relai
             row[8] = 'v' if kr in relais_confirm else 'n'
         if pt:      # relais plus rapide que le record du classeur : le record effectif devient ce relais (pastille « Nouveau »)
             dd = int_to_date_fr(pt.date)
-            row[4] = format_result(pt.value, d.unit); row[5] = EX.text(pt.detail); row[6] = f"{dd[6:]}-{dd[3:5]}"; row[7] = pt.place or ''; row[8] = 'd'; row[9] = dd; row[12] = round(pt.value, 2); row[14] = CLUBS.index(pt.club) if pt.club in CLUBS else 0
+            row[4] = format_result(pt.value, d.unit); row[5] = EX.text(equipe(pt.detail)); row[6] = f"{dd[6:]}-{dd[3:5]}"; row[7] = pt.place or ''; row[8] = 'd'; row[9] = dd; row[12] = round(pt.value, 2); row[14] = CLUBS.index(pt.club) if pt.club in CLUBS else 0
         out.append(row)
     data['recall'] = out
     construire_donnees.textes = textes; construire_donnees.recs = [d for d in RECS if d.exists]      # pour la mémoire des records
-    data['relaisrec'] = [[e.event, SEX_IDX[e.sex], e.category, format_result(e.value), EX.text(e.detail), e.date, e.place or '', e.previous, EX.text(e.previous_holder), CLUBS.index(e.club) if e.club in CLUBS else 0] for e in relais_events]
+    data['relaisrec'] = [[e.event, SEX_IDX[e.sex], e.category, format_result(e.value), EX.text(equipe(e.detail)), e.date, e.place or '', e.previous, EX.text(equipe(e.previous_holder)), CLUBS.index(e.club) if e.club in CLUBS else 0] for e in relais_events]
     return data
 
 

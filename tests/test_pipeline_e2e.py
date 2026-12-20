@@ -220,3 +220,90 @@ def test_version_du_site_dans_les_pages(tmp_path):
     assert '"siteVersion":"v1.2.3"' in (site / "data.js").read_text(encoding="utf-8")
     html = (site / "index.html").read_text(encoding="utf-8")
     assert '<meta name="acl-version" content="v1.2.3">' in html and 'id="ver"' in html
+
+
+def test_pdf_records_ordre_des_familles_et_saut_de_page(tmp_path):
+    """Familles dans l'ordre voulu (sprint, relais, haies, combinées, demi-fond, fond, marche, sauts, lancers), une page chacune."""
+    import re
+
+    import pdf_records
+
+    desordre = ["Lancers", "Sauts", "Marche", "Fond et Hors Stade", "1/2 Fond", "Epreuves Combinées", "Haies", "Sprint - Relais", "Sprint", "Divers"]
+    recall = [[g, f"Ev{i}", 0, "SE", "10''00", "DUPONT", "2020-06", "Lyon", "v", "", 0, False, 10.0, 1, 0, 0] for i, g in enumerate(desordre)]
+    data = {"recall": recall, "built": "2026-12-20"}
+    assert list(pdf_records.groupes(data, 0)) == ["Sprint", "Sprint - Relais", "Haies", "Epreuves Combinées", "1/2 Fond", "Fond et Hors Stade", "Marche", "Sauts", "Lancers", "Divers"]
+    chemin = tmp_path / "h.pdf"
+    assert pdf_records.ecrire_pdf(data, 0, str(chemin)) == 10
+    assert len(re.findall(rb"/Type\s*/Page\b", chemin.read_bytes())) == 10      # 10 familles → 10 pages
+
+
+def test_pdf_prenom_nom_et_equipes():
+    """« Nom Prénom » (casse variable) devient « Prénom NOM » ; les équipes de relais perdent catégories et temps."""
+    import pdf_records as p
+
+    assert p.prenom_nom("BOUDRY Camille") == "Camille BOUDRY"
+    assert p.prenom_nom("SEILLER ANAIS") == "Anais SEILLER"
+    assert p.prenom_nom("Le Moizan Thibault") == "Thibault LE MOIZAN"
+    assert p.prenom_nom("MARCIANO-MERCIOL MARIE-MADELEINE") == "Marie-Madeleine MARCIANO-MERCIOL"
+    assert p.prenom_nom("MARIE - HARDY DIANE") == "Diane MARIE-HARDY"
+    assert p.prenom_nom("TEDDE") == "TEDDE" and p.prenom_nom("Athlète anonymisé") == "Athlète anonymisé"
+    assert p.noms_relais("SEILLER ANAIS(MIF), LEBRUN LAURA(CAF)") == "Anais SEILLER, Laura LEBRUN"
+    assert p.noms_relais("1-DE BONNIERES RAPHAEL/ESM/5000:15'19'',2-SENEE AMBROISE/ESM/10000:32'17''") == "Raphael DE BONNIERES, Ambroise SENEE"
+    assert p.noms_relais("WUST Cynthia(SEF) / 5000:17'43'', JULLIAN Valerie(SEF) / 10000:38'40''") == "Cynthia WUST, Valerie JULLIAN"
+    # site : tout est conservé (catégories, temps), seul l'ordre prénom / nom change ; déjà « Prénom NOM » : inchangé
+    assert p.noms_relais("NLAKU-KOMBO Shirel (CAF/09), PERRIN Rose (CAF/09)", detail=True) == "Shirel NLAKU-KOMBO (CAF/09), Rose PERRIN (CAF/09)"
+    assert p.noms_relais("1-DE BONNIERES RAPHAEL/ESM/5000:15'19''", detail=True) == "1-Raphael DE BONNIERES/ESM/5000:15'19''"
+    assert p.prenom_nom("Camille BOUDRY") == "Camille BOUDRY" and p.prenom_nom(p.prenom_nom("Seiller Anais")) == "Anais SEILLER"
+    assert p.noms_relais("Shirel NLAKU-KOMBO (CAF/09), Rose PERRIN (CAF/09)", detail=True) == "Shirel NLAKU-KOMBO (CAF/09), Rose PERRIN (CAF/09)"
+
+
+def test_pdf_ordre_des_epreuves_par_distance():
+    """Distance croissante (plein air avant salle), relais par longueur totale, poids d'engin croissant, 24 heures après le 100 km."""
+    import pdf_records as p
+
+    def ordre(noms, groupe, relais=False):
+        return sorted(noms, key=lambda n: p.cle_epreuve(n, groupe, relais))
+
+    assert ordre(["400m", "60m - Salle", "100m", "50m - Salle", "50m", "200m Piste Courte", "200m"], "Sprint") == [
+        "50m", "50m - Salle", "60m - Salle", "100m", "200m", "200m Piste Courte", "400m"]
+    assert ordre(["Marathon", "24 Heures", "10 Km Route", "100 Km Route", "5 000m", "1/2 Marathon", "Heure Piste"], "Fond et Hors Stade") == [
+        "5 000m", "10 Km Route", "Heure Piste", "1/2 Marathon", "Marathon", "100 Km Route", "24 Heures"]
+    assert ordre(["4 X 400m", "Relais Medley Sprint (100-200-300-400)", "4 X 100m", "4 X 60m"], "Sprint - Relais", True) == [
+        "4 X 60m", "4 X 100m", "Relais Medley Sprint (100-200-300-400)", "4 X 400m"]
+    assert ordre(["Marteau (4 kg)", "Poids (6 kg)", "Poids (4 kg)", "Disque (1.5 kg)"], "Lancers") == ["Poids (4 kg)", "Poids (6 kg)", "Disque (1.5 kg)", "Marteau (4 kg)"]
+    assert ordre(["Decathlon", "Triathlon", "Heptathlon - Salle"], "Epreuves Combinées") == ["Triathlon", "Heptathlon - Salle", "Decathlon"]
+
+
+def test_pdf_jaune_6_mois_vert_relais_et_masters(tmp_path):
+    """Récent = 3 derniers mois avant la dernière date des données ; le meilleur d'un relais compte ; les masters sont détaillés par catégorie."""
+    import pdf_records as p
+
+    assert p.coupe({"last": 20261220, "built": "2026-12-20"}) == 20260920
+    assert p.coupe({"last": 20260531, "built": "2026-12-20"}) == 20260228      # fin de mois : jour ramené au dernier jour de février
+    assert p.coupe({"last": 20260115, "built": "2026-12-20"}) == 20251015      # passage à l'année précédente
+    ligne = lambda ev, cat, v, rel=0: ["Sprint - Relais" if rel else "Sprint", ev, 0, cat, f"{v}", "X Y", "2020-05", "Lyon", "v", 0, rel, 0, v, 1, 0, 0]    # noqa: E731
+    assert p.meilleur([ligne("4 X 100m", "JU", 44.1, 1), ligne("4 X 100m", "SE", 42.5, 1), ligne("4 X 100m", "ES", 43.0, 1)]) == 42.5
+    assert p.meilleur([ligne("100m", "SE", 10.9), ligne("100m", "JU", 11.2)]) == 10.9
+    data = {"built": "2026-12-20", "recall": [ligne("100m", "SE", 10.9), ligne("100m", "M3", 12.5), ligne("100m", "M5", 13.1), ligne("200m", "M3", 25.0)]}
+    assert p.colonnes(data, 0) == (["BE", "MI", "CA", "JU", "ES", "SE", "VE"], ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"])
+    data["recall"].append(ligne("100m", "M8", 15.0))
+    data["recall"].append(ligne("60m", "EA", 9.0))
+    assert p.colonnes(data, 0) == (["EA", "BE", "MI", "CA", "JU", "ES", "SE", "VE"], ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"])
+    assert p.ecrire_pdf(data, 0, str(tmp_path / "m.pdf")) == 6      # les 6 records, masters compris
+
+
+def test_noms_des_records_en_prenom_nom_dans_le_site(tmp_path):
+    """Les records (classeur : « Nom Prénom », casse variable) s'écrivent « Prénom NOM » dans les données du site, comme les athlètes."""
+    import json
+
+    out = _bronze(tmp_path)
+    pipeline.construire_silver(str(out), Diagnostics(echo=False))
+    site = tmp_path / "site"
+    assert build_site.main(["--silver", str(out / "silver" / "SILVER_performances.csv"), "--records", str(next((out / "bronze" / "records").glob("*.xlsx"))),
+                            "--site", str(site), "--force", "--built", "2026-12-20"]) == 0
+    texte = (site / "data.js").read_text(encoding="utf-8")
+    d = json.loads(texte[texte.find("{"): texte.rstrip().rfind("}") + 1])
+    noms = {r[5] for r in d["recall"]}
+    assert {"Marc MARTIN", "Anna DUPONT"} <= noms                       # athlètes connus des données : leur écriture exacte
+    assert all(n == n.strip() and n.split()[-1].isupper() for n in noms)      # nom de famille en majuscules, à la fin, partout
+    assert all(v[1].split()[-1].isupper() for v in d["records"].values())
