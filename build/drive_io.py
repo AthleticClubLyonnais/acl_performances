@@ -1,7 +1,7 @@
 """Accès Google Drive : lister, télécharger, déposer.
 
 Identifiants, dans cet ordre :
-  1. compte Google autorisé une fois avec rclone (le même montage que l'appli road-to) : RCLONE_CLIENT_ID, RCLONE_CLIENT_SECRET,
+  1. compte Google autorisé une fois avec rclone : RCLONE_CLIENT_ID, RCLONE_CLIENT_SECRET,
      RCLONE_TOKEN (le JSON « token = … » de `rclone config show gdrive`) ;
   2. compte de service : GDRIVE_SA_KEY (contenu JSON) ou GDRIVE_SA_KEY_FILE (chemin du fichier JSON).
 En local, ces variables se mettent dans `.env` (ignoré par git, voir .env.example).

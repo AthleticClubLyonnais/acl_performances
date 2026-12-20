@@ -5,6 +5,8 @@ data/
 !build/modeles/*.csv
 !tests/data/*.csv
 exclusions_licences*.txt
+# notes d'exploitation (comptes, Drive) : jamais publiées
+INTERNE.md
 acl_records_club*.xlsx
 records_club_ACL*.xlsx
 *.xlsx

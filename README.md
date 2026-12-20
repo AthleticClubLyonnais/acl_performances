@@ -78,7 +78,7 @@ Seuls `build/acl_settings.py` (numéros de club, sections, périodes) et les nom
 
 ### Dossiers Drive
 
-Drive partagé `ACL_DATA_IT` :
+Dossiers du Drive du club (identifiants dans les secrets / `.env`, jamais dans le dépôt) :
 
 | Dossier | Rôle | Accès | Secret / variable |
 |---|---|---|---|
@@ -124,8 +124,8 @@ Les lignes identiques présentes dans plusieurs fichiers (même compétition, at
 
 ### Mise en place (une fois)
 
-1. **Accès Google (le plus simple, comme l'appli road-to)** : réutiliser le client OAuth (projet Google Cloud, client « Application de bureau », audience Interne) et le compte `data@acl-athle.fr` déjà autorisés avec rclone (remote `gdrive`, scope `drive`). `rclone config show gdrive` donne `client_id`, `client_secret` et `token`. Alternative : un compte de service (`GDRIVE_SA_KEY` / `GDRIVE_SA_KEY_FILE`).
-2. **Droits Drive** : le compte `data@` doit être membre du Drive partagé `ACL_DATA_IT` (Contributeur) ; avec un compte de service, partager chaque dossier (Lecteur sur `PERFORMANCES_SIFFA`, Éditeur sur `PERFORMANCES_BASE_ATHLE`, `APP_ACL_PERFORMANCES`, `RECORDS_GESTION_AUTOMATIQUE`).
+1. **Accès Google** : un compte autorisé avec rclone (`RCLONE_CLIENT_ID`, `RCLONE_CLIENT_SECRET`, `RCLONE_TOKEN`, obtenus avec `rclone config show`) ou un compte de service (`GDRIVE_SA_KEY` / `GDRIVE_SA_KEY_FILE`).
+2. **Droits Drive** : lecture sur les dossiers d'entrée, écriture sur les dossiers de sortie (mode github). Les détails propres au club ne sont pas dans le dépôt.
 3. **Local** : `.env` (ignoré par git) : `RCLONE_CLIENT_ID`, `RCLONE_CLIENT_SECRET`, `RCLONE_TOKEN` et les identifiants de dossiers (la fin de leur adresse Drive), voir `.env.example`.
 4. **Secrets GitHub** (*Settings → Secrets and variables → Actions*) : `RCLONE_CLIENT_ID`, `RCLONE_CLIENT_SECRET`, `RCLONE_TOKEN`, `GDRIVE_SIFFA_FOLDER_ID`, `GDRIVE_RECORDS_FOLDER_ID`, `GDRIVE_BASE_ATHLE_FOLDER_ID`, `GDRIVE_APP_FOLDER_ID` (`GDRIVE_MANUAL_FOLDER_ID` facultatif).
 5. *Settings → Pages → Source : GitHub Actions*, puis *Actions → Mise à jour et publication → Run workflow*.
@@ -213,8 +213,8 @@ Le nom est aussi remplacé dans les relais et les détenteurs de records du clas
 
 ## Confidentialité (RGPD)
 
-- **Rendre le dépôt public ne publie aucune donnée** (aucun fichier de données n'est commité ; vérifier l'historique git avant le passage en public : un CSV ou un classeur commité par erreur y resterait visible). **En revanche la page GitHub Pages est publique pour tout le monde dès qu'elle est déployée**, dépôt privé ou non (sauf GitHub Enterprise Cloud). Elle montre noms, performances, lieux et dates, dont ceux de mineurs, et les résultats d'athle.fr (déjà publics) y sont ajoutés. Avant de laisser le déploiement actif : accord du bureau, version allégée ou accès protégé (voir options ci-dessous).
-- Le fichier contient les noms de 1 894 athlètes, dont des mineurs, avec leurs performances, lieux et dates. Les années de naissance sont utilisées par le calcul des catégories.
+- **Rendre le dépôt public ne publie aucune donnée** (aucun fichier de données n'est commité ; vérifier l'historique git avant le passage en public : un CSV ou un classeur commité par erreur y resterait visible). **En revanche la page GitHub Pages est publique pour tout le monde dès qu'elle est déployée**, dépôt privé ou non (sauf GitHub Enterprise Cloud). Elle montre noms, performances, lieux et dates, dont ceux de mineurs, et les résultats d'athle.fr (déjà publics) y sont ajoutés. Pour un usage sans diffusion publique : version allégée ou accès protégé (voir options ci-dessous).
+- La page contient les noms de nombreux athlètes, dont des mineurs, avec leurs performances, lieux et dates. Les années de naissance sont utilisées par le calcul des catégories.
 - Droit d'opposition : fichier d'exclusions par licence (anonymisation ou suppression), appliqué à chaque génération ; mention d'information dans la page.
 - Options : héberger derrière un accès protégé (Cloudflare Access, Netlify avec mot de passe, serveur du club), ne diffuser le fichier qu'aux coachs et au bureau, ou publier une version allégée (records et faits marquants, athlètes mineurs anonymisés).
 - `robots.txt` et `noindex` limitent l'indexation par les moteurs de recherche mais ne protègent pas l'accès.
