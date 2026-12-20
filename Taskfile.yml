@@ -73,7 +73,7 @@ tasks:
       - uv sync --group dev
 
   release:
-    desc: "Créer et pousser le tag d'une version, ex. task release VERSION=0.3.0 (CHANGELOG.md et pyproject.toml à jour)"
+    desc: "Créer et pousser le tag d'une version, ex. task release VERSION=0.4.0 (CHANGELOG.md et pyproject.toml à jour)"
     requires:
       vars: [VERSION]
     preconditions:

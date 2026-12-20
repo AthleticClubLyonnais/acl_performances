@@ -5,6 +5,30 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 Le package [`athletics-performance`](https://github.com/AthleticClubLyonnais/athletics-performance) (logique métier) est versionné séparément ; cette version utilise la 0.3.0.
 
+## [0.4.0] - 2026-12-20
+
+Refonte graphique (bandeau vert, recherche globale, pages titrées), navigation par menu « Exploration », fiche athlète complète (stade, route, hors stade) et histogrammes qui distinguent les performances au vent non homologuées.
+
+### Ajouté
+
+- **Refonte graphique** (`build/template.html`) : bandeau vert plein avec logo, onglets plats et bandeau de chiffres clés ; titres de page, contrôles en pastilles, cartes arrondies ; flux de la semaine en liste avec jauge de position et lieu de la performance ; grille de records épurée ; adaptée aux petits écrans.
+- **Recherche globale** dans le bandeau : athlètes, épreuves et courses hors stade, avec liens directs vers les fiches.
+- **Menu « Exploration »** (`build/template.html`) : un seul onglet déroulant regroupe « Par épreuve » (stade, piste, salle et route ; hors stade), « Par athlète » (fiche, comparaison de deux athlètes) et « Vue d'ensemble » (panorama du club). Il se ferme sur `Échap` ou un clic à l'extérieur et passe sur une colonne sur mobile.
+- **Fiche athlète** :
+  - toutes les performances de l'athlète : stade, route et cross/trail (hors stade), avec filtre par famille d'épreuves et compteurs par type ;
+  - en-tête avec catégorie, sexe, club, année de naissance et saisons ;
+  - tableau des meilleures performances par épreuve, avec **jauge** de position dans la distribution du club (trait jaune = record) ; un clic sur une ligne déplie la distribution détaillée et la trajectoire par année de catégorie ;
+  - section « Cross, trail et courses hors stade » (place et allure issues d'athle.fr), limitée aux plus récentes avec un bouton pour tout afficher ; les courses déjà présentes dans les épreuves de route ne sont pas comptées deux fois ;
+  - mise en page en deux colonnes (tableaux par famille d'épreuves, « Comparer à » même catégorie ou toutes catégories) et détail d'une épreuve présenté dans un encadré ;
+  - message explicite quand aucune performance n'est exploitable ; la recherche et les liens depuis les autres onglets trouvent aussi les athlètes présents seulement en hors stade.
+- **Trajectoire par âge** : trait du record du club et repère de légende adapté aux petits écrans.
+
+### Modifié
+
+- Les anciens onglets « Stade » et « Hors stade » deviennent des entrées du menu « Exploration » (l'onglet reste actif pendant la navigation dans ses pages).
+- **Histogrammes** (épreuve, distribution) : les performances avec vent > 2 m/s, non homologuées, sont hachurées à droite du record au lieu d'étirer l'échelle ; l'axe horizontal est gradué en valeurs rondes et la note sous le graphique précise leur nombre.
+- **Trajectoire par âge** : le haut du graphique est borné au record du club ; les performances au vent restent visibles en pointillés mais ne sont pas prises dans l'échelle.
+
 ## [0.3.0] - 2026-12-20
 
 Records Masters par tranche d'âge, lecture d'athle.fr plus robuste et commande dédiée pour alimenter le Drive depuis un poste local.

@@ -6,7 +6,7 @@ Tableau de bord de l'Athletic Club du Lyonnais : performances de la semaine, dis
 
 **Le code est public ; les données ne le sont pas.** Le dépôt ne contient aucune donnée : les données restent sur le Drive du club, lues par le workflow grâce à des secrets GitHub (`RCLONE_*`, `GDRIVE_*_FOLDER_ID`). En revanche **la page publiée contient des noms d'athlètes, dont des mineurs** : voir la section Confidentialité.
 
-Version actuelle : **0.3.0** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.4.0** (voir [CHANGELOG.md](CHANGELOG.md)).
 
 ## Fonctionnement
 
@@ -58,7 +58,7 @@ CHANGELOG.md        historique des versions
 
 ### Pages du site
 
-Le site est découpé en pages qui partagent un même jeu de données (`data.js`, chargé une fois puis mis en cache) : **`index.html`** (résultats de la semaine), **`stade.html`** (par épreuve, par athlète, comparer, panorama), **`horsstade.html`** (cross, route, trail), **`records.html`** (records du club). Les onglets en haut changent de page. Les anciens liens (`index.html#records?epreuve=…`, `athlete.html?n=…`) redirigent vers la bonne page.
+Le site est découpé en pages qui partagent un même jeu de données (`data.js`, chargé une fois puis mis en cache) : **`index.html`** (résultats de la semaine), **`stade.html`** (par épreuve, par athlète, comparer, panorama), **`horsstade.html`** (cross, route, trail), **`records.html`** (records du club). Les onglets en haut changent de page ; le menu « Exploration » regroupe les pages stade, hors stade, fiche athlète, comparaison et panorama. Les anciens liens (`index.html#records?epreuve=…`, `athlete.html?n=…`) redirigent vers la bonne page.
 
 ### Répartition avec le package `athletics-performance`
 
@@ -165,7 +165,7 @@ Les commandes courantes sont regroupées dans [Taskfile.yml](Taskfile.yml) ([tas
 | `task reseed` | repartir du classeur de `RECORDS_GESTION_AUTOMATIQUE` |
 | `task upgrade:pkg` | mettre à jour `athletics-performance` |
 | `task athle` | relire athle.fr depuis un poste local et déposer les classeurs sur le Drive (sans rien construire) |
-| `task release VERSION=0.3.0` | contrôler puis créer et pousser le tag `v0.3.0` |
+| `task release VERSION=0.4.0` | contrôler puis créer et pousser le tag `v0.4.0` |
 
 ### Utilisation en local
 
