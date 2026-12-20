@@ -1,6 +1,6 @@
 [project]
 name = "acl-performances"
-version = "0.2.0"
+version = "0.3.0"
 description = "Site des performances et records de l'Athletic Club du Lyonnais (application ; la logique métier est dans athletics-performance)"
 readme = "README.md"
 requires-python = ">=3.13"

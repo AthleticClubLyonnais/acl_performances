@@ -5,6 +5,22 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 Le package [`athletics-performance`](https://github.com/AthleticClubLyonnais/athletics-performance) (logique métier) est versionné séparément ; cette version utilise la 0.3.0.
 
+## [0.3.0] - 2026-12-20
+
+Records Masters par tranche d'âge, lecture d'athle.fr plus robuste et commande dédiée pour alimenter le Drive depuis un poste local.
+
+### Ajouté
+
+- **Records Masters par tranche** (`build/records_masters.py`) : pour chaque épreuve du classeur, le meilleur résultat valide de chaque tranche M0…M7 absente du classeur est calculé depuis les données SI-FFA (année de naissance) ; le record « Masters » (toutes tranches) est aligné sur le meilleur record de tranche. Recalculé à chaque construction, jamais stocké dans la mémoire des records.
+- **Option `--athle-seulement`** de `pipeline.py` et **`task athle`** : relit athle.fr (4 clubs) et dépose les classeurs dans `PERFORMANCES_BASE_ATHLE` sans rien construire, pour que le workflow quotidien les intègre ; code de sortie 1 si un club reste illisible.
+- **Reprises automatiques** sur les erreurs passagères d'athle.fr (délai dépassé, coupure, HTTP 429 ou 5xx) : 3 essais avec attente croissante ; un refus explicite (403, 404…) n'est pas relancé.
+- Tests : reprises réseau, `--athle-seulement`, records Masters (`tests/test_masters.py`).
+
+### Modifié
+
+- **PDF des records** : colonne « Masters » (35 ans et +) à la place de « Vétérans », et section « Masters - Détail » pour les tranches.
+- Avec `--athle-seulement`, la reprise d'une copie du Drive est désactivée (on ne redépose que des données fraîchement lues).
+
 ## [0.2.0] - 2026-12-20
 
 PDF des records refondus, noms d'athlètes homogènes et reprise des classeurs athle.fr depuis le Drive quand athle.fr est inaccessible depuis GitHub.
@@ -62,5 +78,6 @@ Première version de l'application : le site est désormais généré par une ch
 - Workflow `pages.yml` (déploiement du dossier `site/` commité), remplacé par `publier.yml`.
 - Page unique `site/index.html` commitée, remplacée par les pages générées.
 
+[0.3.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AthleticClubLyonnais/acl_performances/releases/tag/v0.1.0

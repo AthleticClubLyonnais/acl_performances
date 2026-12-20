@@ -1,6 +1,8 @@
 import datetime
 import os
 
+import pytest
+
 import bronze
 import drive_io
 from openpyxl import load_workbook
@@ -110,3 +112,93 @@ def test_copie_drive_reprise_quand_athle_fr_est_bloque(tmp_path, monkeypatch):
     monkeypatch.setattr(drive_io, "telecharger", lambda s, f, dest, export=False: (pris.append(f["id"]), open(dest, "wb").write(b"x")))
     assert bronze.recuperer_copies_drive(None, "dossier", str(tmp_path), ["ACL", "ACT"]) == {"ACL": "2026-12-18"}      # ACT : pas de copie
     assert pris == ["2"] and (tmp_path / "bronze" / "base_athle" / nom).is_file()
+
+
+def test_reprises_sur_erreur_passagere():
+    import urllib.error
+
+    appels, attentes = [], []
+
+    def capricieux(url):
+        appels.append(url)
+        if len(appels) < 3:
+            raise urllib.error.URLError("timed out")
+        return "<html/>"
+
+    assert bronze.avec_reprises(capricieux, essais=3, attente=5, dormir=attentes.append)("u") == "<html/>"
+    assert len(appels) == 3 and attentes == [5, 10]
+
+
+def test_pas_de_reprise_sur_refus_explicite_ni_apres_le_dernier_essai():
+    import urllib.error
+
+    n = []
+
+    def refuse(url):
+        n.append(1)
+        raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    with pytest.raises(urllib.error.HTTPError):
+        bronze.avec_reprises(refuse, essais=3, attente=0, dormir=lambda s: None)("u")
+    assert len(n) == 1       # 403 : un seul essai
+
+    def coupe(url):
+        n.append(1)
+        raise TimeoutError("délai")
+
+    n.clear()
+    with pytest.raises(TimeoutError):
+        bronze.avec_reprises(coupe, essais=3, attente=0, dormir=lambda s: None)("u")
+    assert len(n) == 3
+
+
+def test_pipeline_athle_seulement_depose_sans_construire(tmp_path, monkeypatch):
+    import pipeline
+
+    deposes = []
+    monkeypatch.setattr(pipeline.drive_io, "charger_env", lambda: None)
+    monkeypatch.setattr(pipeline.drive_io, "session", lambda ecriture=False: object())
+    monkeypatch.setattr(pipeline.drive_io, "deposer", lambda s, dossier, chemin, nom=None: deposes.append((dossier, os.path.basename(chemin))))
+    monkeypatch.setenv("GDRIVE_BASE_ATHLE_FOLDER_ID", "dossier-base")
+    classeur = tmp_path / "bronze" / "base_athle"
+    classeur.mkdir(parents=True)
+    for e in ("ACL", "ACT"):
+        (classeur / bronze.nom_classeur_base(e)).write_text("x")
+    monkeypatch.setattr(pipeline.bronze, "lire_base_athle", lambda *a, **k: {"ACL": 12, "ACT": 3})
+    monkeypatch.setattr(pipeline, "construire_silver", lambda *a, **k: pytest.fail("rien ne doit être construit"))
+    assert pipeline.main(["--athle-seulement", "--out", str(tmp_path)]) == 0
+    assert sorted(d[1] for d in deposes) == sorted(bronze.nom_classeur_base(e) for e in ("ACL", "ACT"))
+    assert all(d[0] == "dossier-base" for d in deposes)
+    # un club illisible : code de sortie 1 et rien de déposé pour lui
+    deposes.clear()
+    monkeypatch.setattr(pipeline.bronze, "lire_base_athle", lambda *a, **k: {"ACL": 12, "ACT": -1})
+    assert pipeline.main(["--athle-seulement", "--out", str(tmp_path)]) == 1
+    assert [d[1] for d in deposes] == [bronze.nom_classeur_base("ACL")]
+
+
+class _Hist:
+    def __init__(self, n, illisibles=0):
+        self.results, self.unreadable = [object()] * n, illisibles
+
+    def to_siffa_rows(self, club_id=""):
+        return [["x"]] * len(self.results)
+
+
+def _lire_avec(monkeypatch, tmp_path, hists):
+    suite = iter(hists)
+    monkeypatch.setattr(bronze, "fetch_base_athle", lambda *a, **k: next(suite))
+    monkeypatch.setattr(bronze, "ecrire_classeur", lambda lignes, chemin: open(chemin, "w").write("x"))
+    clubs = [("1", "ACL"), ("2", "ACT"), ("3", "ACD"), ("4", "ACM")]
+    return bronze.lire_base_athle(str(tmp_path), 4, fetcher=lambda u: "", pause=0, clubs=clubs, aujourdhui=datetime.date(2026, 12, 20))
+
+
+def test_page_recue_mais_illisible_n_ecrase_pas_le_drive(tmp_path, monkeypatch):
+    comptes = _lire_avec(monkeypatch, tmp_path, [_Hist(40, 2), _Hist(0, 12), _Hist(3, 9), _Hist(0)])
+    assert comptes == {"ACL": 40, "ACT": -1, "ACD": -1, "ACM": 0}      # ACT : tout illisible ; ACD : majorité illisible ; ACM : simple accalmie
+    assert not (tmp_path / "bronze" / "base_athle" / bronze.nom_classeur_base("ACT")).exists()
+
+
+def test_aucun_resultat_nulle_part_est_traite_comme_un_echec(tmp_path, monkeypatch):
+    comptes = _lire_avec(monkeypatch, tmp_path, [_Hist(0), _Hist(0), _Hist(0), _Hist(0)])
+    assert set(comptes.values()) == {-1}
+    assert not list((tmp_path / "bronze" / "base_athle").glob("*.xlsx"))

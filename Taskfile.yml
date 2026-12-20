@@ -21,6 +21,12 @@ tasks:
     cmds:
       - uv run python build/pipeline.py
 
+  athle:
+    desc: Relire athle.fr (4 clubs) et déposer les classeurs sur le Drive ; le workflow quotidien GitHub les intègre tant qu'ils ne sont pas dans SI-FFA
+    # À lancer depuis un poste où athle.fr répond ; ne construit rien. Option : `task athle -- --semaines 8`
+    cmds:
+      - uv run python build/pipeline.py --athle-seulement {{.CLI_ARGS}}
+
   rebuild:
     desc: Rejouer sans rien retélécharger (itérer sur le modèle, le silver, le gold)
     cmds:
@@ -67,7 +73,7 @@ tasks:
       - uv sync --group dev
 
   release:
-    desc: "Créer et pousser le tag d'une version, ex. task release VERSION=0.2.0 (CHANGELOG.md et pyproject.toml à jour)"
+    desc: "Créer et pousser le tag d'une version, ex. task release VERSION=0.3.0 (CHANGELOG.md et pyproject.toml à jour)"
     requires:
       vars: [VERSION]
     preconditions:

@@ -6,7 +6,7 @@ Tableau de bord de l'Athletic Club du Lyonnais : performances de la semaine, dis
 
 **Le code est public ; les données ne le sont pas.** Le dépôt ne contient aucune donnée : les données restent sur le Drive du club, lues par le workflow grâce à des secrets GitHub (`RCLONE_*`, `GDRIVE_*_FOLDER_ID`). En revanche **la page publiée contient des noms d'athlètes, dont des mineurs** : voir la section Confidentialité.
 
-Version actuelle : **0.2.0** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.3.0** (voir [CHANGELOG.md](CHANGELOG.md)).
 
 ## Fonctionnement
 
@@ -39,7 +39,8 @@ build/
   fusion_base_athle.py   fusion athle.fr / SI-FFA (SI-FFA prioritaire), licence reprise par le nom
   gold.py           records avec provenance
   memoire_records.py     mémoire des records (GOLD_records_club_ACL.csv), vérification SI-FFA (étoile)
-  pdf_records.py    PDF des records (Hommes, Femmes, Mixtes)
+  pdf_records.py    PDF des records (Hommes, Femmes, Mixtes ; polices et logo dans build/fonts/ et build/assets/)
+  records_masters.py  records Masters par tranche (M0…M7) calculés depuis les données quand le classeur n'en a pas
   build_site.py     jeu de données (data.js) + 4 pages à partir du modèle ; contrôles de cohérence
   fetch_drive.py, fetch_base_athle.py   lecture seule du Drive et d'athle.fr, utilisables seuls
   drive_io.py       Google Drive (rclone OAuth ou compte de service) : lister, télécharger, déposer
@@ -48,7 +49,6 @@ build/
   acl_settings.py   TOUS les réglages propres à l'ACL (numéros de club, sections, périodes, semaines athle.fr)
   template.html     modèle des pages (HTML, CSS, JavaScript)
   noms_affichage.py écriture des noms (« Prénom NOM ») sur le site et dans les PDF
-  pdf_records.py    PDF des records (polices et logo dans build/fonts/ et build/assets/)
 tests/              tests, données fictives uniquement
 site/               robots.txt, .nojekyll ; les pages sont générées (jamais commitées)
 out/                dossier de travail local (bronze, silver, gold) : jamais commité
@@ -164,7 +164,8 @@ Les commandes courantes sont regroupées dans [Taskfile.yml](Taskfile.yml) ([tas
 | `task check` | lint + tests, comme la CI (avant un push) |
 | `task reseed` | repartir du classeur de `RECORDS_GESTION_AUTOMATIQUE` |
 | `task upgrade:pkg` | mettre à jour `athletics-performance` |
-| `task release VERSION=0.2.0` | contrôler puis créer et pousser le tag `v0.2.0` |
+| `task athle` | relire athle.fr depuis un poste local et déposer les classeurs sur le Drive (sans rien construire) |
+| `task release VERSION=0.3.0` | contrôler puis créer et pousser le tag `v0.3.0` |
 
 ### Utilisation en local
 

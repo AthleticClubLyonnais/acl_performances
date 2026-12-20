@@ -66,8 +66,11 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true", help="écrire les pages malgré les contrôles en échec")
     ap.add_argument("--previous", help="page en ligne (URL) ou fichier index.html précédent, pour les contrôles")
     ap.add_argument("--maj-base-athle-drive", action="store_true", help="déposer dans PERFORMANCES_BASE_ATHLE les classeurs athle.fr qui viennent d'être lus (à lancer depuis un poste où athle.fr répond : le workflow GitHub s'en sert si athle.fr lui est bloqué)")
+    ap.add_argument("--athle-seulement", action="store_true", help="relire athle.fr (4 clubs) et déposer les classeurs dans PERFORMANCES_BASE_ATHLE, sans rien construire (ni silver, ni site) : le workflow quotidien de GitHub les intègre au tableau de bord et aux records tant qu'ils ne sont pas dans SI-FFA")
     ap.add_argument("--site-version", help="version affichée sur le site (défaut : SITE_VERSION, sinon le dernier tag git)")
     a = ap.parse_args(argv)
+    if a.athle_seulement:
+        a.skip_drive, a.skip_athle, a.maj_base_athle_drive = True, False, True
     drive_io.charger_env()
     env = os.environ
     site_version = a.site_version or version.version_du_site(env)
@@ -88,7 +91,7 @@ def main(argv=None):
         print("  athle.fr : " + ", ".join(f"{k} {'échec' if v < 0 else v}" for k, v in comptes.items()))
         echecs = [k for k, v in comptes.items() if v < 0]
         frais = {k for k, v in comptes.items() if v >= 0}
-        if echecs and env.get("GDRIVE_BASE_ATHLE_FOLDER_ID") and (github or a.maj_base_athle_drive or not a.skip_drive):
+        if echecs and env.get("GDRIVE_BASE_ATHLE_FOLDER_ID") and not a.athle_seulement and (github or a.maj_base_athle_drive or not a.skip_drive):
             s = s or drive_io.session(ecriture=github)
             reprises = bronze.recuperer_copies_drive(s, env["GDRIVE_BASE_ATHLE_FOLDER_ID"], a.out, echecs)
             for k, jour in reprises.items():
@@ -105,6 +108,12 @@ def main(argv=None):
                 if os.path.basename(chemin) in {bronze.nom_classeur_base(k) for k in frais}:
                     drive_io.deposer(s_ecr, _exige(env, "GDRIVE_BASE_ATHLE_FOLDER_ID"), chemin)
             print(f"  classeurs athle.fr ({', '.join(sorted(frais)) or 'aucun'}) déposés dans PERFORMANCES_BASE_ATHLE")
+        if a.athle_seulement:
+            if echecs:
+                print(f"athle.fr illisible pour {', '.join(echecs)} : rien déposé pour ces clubs (la copie du Drive reste celle du dernier dépôt réussi).")
+                return 1
+            print("Terminé : le prochain passage du workflow GitHub (ou « Run workflow ») intègre ces données.")
+            return 0
     empreinte = hashlib.sha256(f"{empreinte_drive}|{bronze.empreinte_dossier(os.path.join(a.out, 'bronze', 'base_athle'))}|{site_version}".encode()).hexdigest()[:16]      # un nouveau tag change l'empreinte : la page est republiée
 
     if a.only_if_changed and not check_changed.page_a_change(env.get("PAGE_URL"), empreinte):

@@ -308,12 +308,12 @@ def ecrire_pdf(data, sexe, chemin):
         premier = False
         story.append(_Marqueur(groupe))
         if principaux:
-            t, k = _tableau(principaux, cats, [(c, "Vétérans" if c == "VE" else "") for c in cats], lab, (larg - lab) / len(cats), cut)
+            t, k = _tableau(principaux, cats, [("Masters", "35 ans et +") if c == "VE" else (c, "") for c in cats], lab, (larg - lab) / len(cats), cut)
             story.append(t)
             n += k
         if masters:                      # masters détaillés par catégorie, juste sous la famille concernée
             t, k = _tableau(masters, masters_cols, [(m, AGES_MASTERS.get(m, "")) for m in masters_cols], lab, (larg - lab) / len(masters_cols), cut, vert=False)
-            story += [Spacer(1, 4 * mm), KeepTogether([Paragraph("MASTERS", S_SEP), Spacer(1, 1 * mm), t])]
+            story += [Spacer(1, 4 * mm), KeepTogether([Paragraph("Masters - Détail", S_SEP), Spacer(1, 1 * mm), t])]
             n += k
     os.makedirs(os.path.dirname(os.path.abspath(chemin)), exist_ok=True)
     doc = BaseDocTemplate(chemin, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm, topMargin=37 * mm, bottomMargin=13 * mm,

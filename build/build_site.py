@@ -16,6 +16,7 @@ Le script s'arrête (code 1) sans rien écrire si un contrôle échoue ; --force
 import argparse, collections, csv, datetime, hashlib, json, os, re, sys, urllib.request
 
 import gold, silver
+from records_masters import completer_masters
 from noms_affichage import noms_relais, prenom_nom
 
 from athletics_performance.club_records import (
@@ -90,6 +91,9 @@ def construire_donnees(H, RECS, EX, relais_patches=None, relais_events=(), relai
         attente = 1 if h.source == silver.BASE else 0      # lue sur athle.fr, pas encore confirmée par SI-FFA (*)
         rows.append([evs[ev], SEX_IDX[h.sex], cat, round(h.value, 2), di, aths[key][0], places[pl], wv, ci, pt, nv, attente])
         textes.append(h.perf_text)
+    # Masters : records de tranche (M0…M7) absents du classeur, calculés depuis les données ; « Masters » (VE) = meilleur des tranches
+    RECS, n_tranches, n_masters = completer_masters(list(RECS), rows, textes, evs, aths, places, mn)
+    construire_donnees.masters = (n_tranches, n_masters)
     # noms des records (classeur : « Nom Prénom », casse variable) → « Prénom NOM » : d'abord l'écriture exacte d'un athlète connu des données
     # (mêmes mots, quel que soit l'ordre), à défaut la règle de noms_affichage.prenom_nom
     canon = {tk(nm): nm for _, nm in aths.values()}
@@ -306,6 +310,7 @@ def main(argv=None):
     if relais_nr: print(f"  i {sum(relais_nr.values())} lignes de relais non rattachées à une épreuve du classeur : " + ', '.join(f'{n} ({c})' for n, c in relais_nr.most_common(6)))
     print(f"     relais : {len(rel.events)} record(s) battu(s) détecté(s), {len(rel.confirmed)} record(s) du classeur retrouvé(s) dans les données")
     print('4/5 construction des données'); data = construire_donnees(H, RECS, EX, rel.patches, rel.events, rel.confirmed)
+    print(f"     Masters : {construire_donnees.masters[0]} record(s) de tranche ajouté(s) depuis les données, {construire_donnees.masters[1]} record(s) « Masters » (toutes tranches) relevé(s) ou créé(s)")
     import memoire_records
     corriges = memoire_records.verifier_en_direct(data, construire_donnees.recs, tk)      # `verification` du classeur recalculée avec les données du jour
     if corriges:

@@ -7,6 +7,7 @@
 """
 
 import datetime
+import time
 import hashlib
 import os
 import re
@@ -137,6 +138,24 @@ def ecrire_classeur(lignes, chemin):
     wb.save(chemin)
 
 
+def avec_reprises(fetcher, essais=3, attente=10.0, diag=None, dormir=time.sleep):
+    """Relance un accès réseau qui échoue de façon passagère (délai dépassé, coupure, HTTP 429 ou 5xx) : `essais` tentatives,
+    avec une attente de attente, 2×attente… entre elles. Un refus explicite (403, 404…) n'est pas relancé."""
+    def f(url):
+        for n in range(1, essais + 1):
+            try:
+                return fetcher(url)
+            except OSError as e:      # URLError, TimeoutError, ConnectionError ; HTTPError en est une sous-classe
+                code = getattr(e, "code", None)
+                passager = code is None or code == 429 or code >= 500
+                if n == essais or not passager:
+                    raise
+                if diag:
+                    diag.info(f"athle.fr : essai {n}/{essais} échoué ({type(e).__name__}), nouvel essai dans {attente * n:.0f} s")
+                dormir(attente * n)
+    return f
+
+
 def lire_base_athle(out, semaines, fetcher=None, pause=1.0, diag=None, clubs=acl_settings.CLUBS, aujourdhui=None):
     """Un classeur par club (les 4 numéros FFA) ; renvoie {étiquette: nombre de lignes, -1 si échec}."""
     diag = diag or Diagnostics()
@@ -146,7 +165,7 @@ def lire_base_athle(out, semaines, fetcher=None, pause=1.0, diag=None, clubs=acl
     debut = fin - datetime.timedelta(weeks=semaines)
     diag.info(f"base athle.fr : du {debut:%d/%m/%Y} au {fin:%d/%m/%Y}")
     comptes, illisibles = {}, []
-    brut = fetcher or http_fetcher()
+    brut = fetcher or avec_reprises(http_fetcher(), diag=diag)
     for numero, etiquette in clubs:
         def tracer(url, _e=etiquette):
             html = brut(url)
@@ -164,9 +183,22 @@ def lire_base_athle(out, semaines, fetcher=None, pause=1.0, diag=None, clubs=acl
             continue
         if hist.unreadable:
             diag.warn(f"base athle.fr {etiquette} : {hist.unreadable} ligne(s) illisible(s)")
+        if hist.unreadable and (not hist.results or hist.unreadable >= max(5, len(hist.results) + 1)):
+            # page reçue (HTTP 200) mais en grande partie incompréhensible (page modifiée, page de blocage) : ni écriture ni dépôt
+            diag.warn(f"base athle.fr {etiquette} : page reçue mais {hist.unreadable} ligne(s) sur {hist.unreadable + len(hist.results)} illisible(s) : lecture écartée")
+            comptes[etiquette] = -1
+            continue
         lignes = hist.to_siffa_rows(club_id=numero)
         ecrire_classeur(lignes, os.path.join(d, nom_classeur_base(etiquette)))
         comptes[etiquette] = len(lignes)
+    if comptes and all(v == 0 for v in comptes.values()):
+        # aucun résultat pour aucun des clubs en plusieurs semaines : page vide ou méconnaissable, pas une accalmie
+        diag.warn("base athle.fr : aucun résultat pour aucun club (page vide ou méconnaissable) : lecture écartée")
+        for etiquette in comptes:
+            comptes[etiquette] = -1
+            chemin = os.path.join(d, nom_classeur_base(etiquette))
+            if os.path.exists(chemin):
+                os.remove(chemin)
     ecrire_diagnostic(illisibles, os.path.join(out, "diagnostic", "lignes_illisibles_athle.csv"), ["club", "page", "club_athle", "cellules"])
     return comptes
 
