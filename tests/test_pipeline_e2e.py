@@ -209,3 +209,14 @@ def test_record_egal_a_une_perf_athle_fr_seule_porte_l_etoile(tmp_path):
     import json
     data = json.load(open(tmp_path / "d.json", encoding="utf-8"))
     assert [r[8] for r in data["recall"]] == ["n"]
+
+
+def test_version_du_site_dans_les_pages(tmp_path):
+    out = _bronze(tmp_path)
+    pipeline.construire_silver(str(out), Diagnostics(echo=False))
+    site = tmp_path / "site"
+    assert build_site.main(["--silver", str(out / "silver" / "SILVER_performances.csv"), "--records", str(next((out / "bronze" / "records").glob("*.xlsx"))),
+                            "--site", str(site), "--force", "--built", "2026-12-20", "--site-version", "v1.2.3"]) == 0
+    assert '"siteVersion":"v1.2.3"' in (site / "data.js").read_text(encoding="utf-8")
+    html = (site / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="acl-version" content="v1.2.3">' in html and 'id="ver"' in html

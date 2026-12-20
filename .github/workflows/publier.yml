@@ -1,19 +1,24 @@
 name: Mise à jour et publication du site
 
 # Même chaîne qu'en local (build/pipeline.py) : BRONZE → SILVER → GOLD → site, puis publication sur GitHub Pages.
-#  - tous les jours, si les entrées (Drive, athle.fr) ont changé depuis la dernière publication
-#  - à chaque push modifiant le code de génération
-#  - à la demande (onglet Actions → « Run workflow »)
-# En plus du local, ce workflow dépose dans le Drive : les classeurs athle.fr (PERFORMANCES_BASE_ATHLE)
-# et le silver / gold (APP_ACL_PERFORMANCES).
+# La version affichée sur le site est celle du dernier tag git `vX.Y.Z` :
+#  - tous les jours : nouvelles données (Drive, athle.fr), publiées seulement si elles ont changé, sous la dernière version taguée
+#    (le code publié est celui de ce tag : les commits non taggués de main ne sont pas publiés) ;
+#  - à chaque nouveau tag `vX.Y.Z` poussé : republication immédiate, avec le nouveau numéro de version ;
+#  - à la demande (onglet Actions → « Run workflow ») : la dernière version taguée, ou celle saisie.
+# Un push sur main ne publie rien. En plus du local, ce workflow dépose dans le Drive les classeurs athle.fr
+# (PERFORMANCES_BASE_ATHLE) et le silver / gold (APP_ACL_PERFORMANCES).
 on:
   schedule:
     - cron: '23 4 * * *'
   push:
-    branches: [main]
-    paths: ['build/**', 'pyproject.toml', 'uv.lock', 'site/robots.txt', '.github/workflows/publier.yml']
+    tags: ['v[0-9]*']
   workflow_dispatch:
     inputs:
+      tag:
+        description: "Version à publier (tag existant, ex. v0.2.0) ; vide = dernier tag"
+        type: string
+        default: ''
       force:
         description: "Publier même si un contrôle de cohérence échoue (--force)"
         type: boolean
@@ -37,6 +42,23 @@ jobs:
       changed: ${{ steps.pipeline.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # tous les tags, pour retrouver la dernière version
+      - name: Version à publier (le code publié est celui du tag)
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          TAG_SAISI: ${{ inputs.tag }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then TAG="$REF_NAME"
+          elif [ -n "$TAG_SAISI" ]; then TAG="$TAG_SAISI"
+          else TAG=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1); fi
+          if [ -z "$TAG" ] || ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Aucun tag de version (vX.Y.Z) à publier : pousser d'abord un tag."; exit 1
+          fi
+          git checkout --quiet "$TAG"
+          python3 build/version.py --verifier "$TAG"      # le tag doit correspondre au fichier VERSION de ce commit
+          echo "Version publiée : $TAG"
       - uses: astral-sh/setup-uv@v3
       - uses: actions/setup-python@v5
         with:

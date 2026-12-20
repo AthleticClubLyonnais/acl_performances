@@ -248,7 +248,7 @@ def ecrire_pages(modele, data, dossier, inputs_hash='', noindex=True):
     js = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     version = hashlib.sha256(js.encode()).hexdigest()[:10]
     open(os.path.join(dossier, 'data.js'), 'w', encoding='utf-8').write('window.ACL_DATA=' + js + ';\n')
-    meta = f'<meta name="acl-build" content="rows={len(data["rows"])};last={data["last"]};events={len(data["events"])}' + (f';inputs={inputs_hash}' if inputs_hash else '') + '">\n'
+    meta = f'<meta name="acl-build" content="rows={len(data["rows"])};last={data["last"]};events={len(data["events"])}' + (f';inputs={inputs_hash}' if inputs_hash else '') + '">\n' + (f'<meta name="acl-version" content="{data["siteVersion"]}">\n' if data.get('siteVersion') else '')
     if noindex: meta = '<meta name="robots" content="noindex, nofollow">\n' + meta
     for page, titre in PAGES.items():
         html = modele.replace('__PAGE__', page).replace('__TITRE__', titre).replace('__V__', version)
@@ -279,6 +279,7 @@ def main(argv=None):
     ap.add_argument('--no-noindex', action='store_true', help='ne pas ajouter la balise noindex')
     ap.add_argument('--force', action='store_true', help='écrire les pages malgré les contrôles en échec')
     ap.add_argument('--inputs-hash', default='', help="empreinte des entrées (écrite dans les pages, sert à détecter « rien de nouveau »)")
+    ap.add_argument('--site-version', default='', help="version du site affichée dans les pages (tag git)")
     ap.add_argument('--built', help="date de génération AAAA-MM-JJ (défaut : aujourd'hui)")
     a = ap.parse_args(argv)
     print('1/5 lecture du silver'); tout = silver.lire(a.silver)
@@ -309,6 +310,7 @@ def main(argv=None):
     data['recdate'] = (f'{m.group(1)[:4]}-{m.group(1)[4:6]}-{m.group(1)[6:]}' if m else
                        datetime.date.fromtimestamp(os.path.getmtime(a.records)).isoformat())
     data['built'] = a.built or datetime.date.today().isoformat()
+    data['siteVersion'] = a.site_version
     data['hs'] = construire_hors_stade(rows, H, EX)
     if data['hs']['rows']: data['last'] = max(data['last'], max(r[1] for r in data['hs']['rows']))   # dernier jour accessible, hors stade compris
     print(f"     hors stade : {len(data['hs']['rows'])} résultats cross / route / trail")

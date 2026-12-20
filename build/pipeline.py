@@ -29,6 +29,7 @@ import check_changed
 import memoire_records
 import drive_io
 import silver
+import version
 from athletics_performance import Diagnostics
 from athletics_performance.siffa import read_siffa_exports
 
@@ -64,9 +65,12 @@ def main(argv=None):
     ap.add_argument("--reseed-records", action="store_true", help="repartir du classeur de RECORDS_GESTION_AUTOMATIQUE au lieu de GOLD_records_club_ACL.csv")
     ap.add_argument("--force", action="store_true", help="écrire les pages malgré les contrôles en échec")
     ap.add_argument("--previous", help="page en ligne (URL) ou fichier index.html précédent, pour les contrôles")
+    ap.add_argument("--site-version", help="version affichée sur le site (défaut : SITE_VERSION, sinon le dernier tag git)")
     a = ap.parse_args(argv)
     drive_io.charger_env()
     env = os.environ
+    site_version = a.site_version or version.version_du_site(env)
+    print(f"Version du site : {site_version}")
     diag = Diagnostics()
     github = a.mode == "github"
     s = None
@@ -82,7 +86,7 @@ def main(argv=None):
         print("  athle.fr : " + ", ".join(f"{k} {'échec' if v < 0 else v}" for k, v in comptes.items()))
         if any(v < 0 for v in comptes.values()) and env.get("GITHUB_ACTIONS"):
             print("::warning::athle.fr illisible pour un club au moins : les lignes de ce club ne sont pas complétées")
-    empreinte = hashlib.sha256(f"{empreinte_drive}|{bronze.empreinte_dossier(os.path.join(a.out, 'bronze', 'base_athle'))}".encode()).hexdigest()[:16]
+    empreinte = hashlib.sha256(f"{empreinte_drive}|{bronze.empreinte_dossier(os.path.join(a.out, 'bronze', 'base_athle'))}|{site_version}".encode()).hexdigest()[:16]      # un nouveau tag change l'empreinte : la page est republiée
 
     if a.only_if_changed and not check_changed.page_a_change(env.get("PAGE_URL"), empreinte):
         print("Entrées identiques à la page en ligne : rien à faire.")
@@ -99,7 +103,7 @@ def main(argv=None):
         print(f"  classeur des records : colonne(s) ajoutée(s) dans la copie locale : {', '.join(ajout)}")
     args = ["--silver", os.path.join(a.out, SILVER), "--records", records[-1], "--site", a.site,
             "--gold", os.path.join(a.out, GOLD), "--rapport", os.path.join(a.out, "gold", "rapport_records.csv"),
-            "--inputs-hash", empreinte, "--memoire", os.path.join(a.out, MEMOIRE)]
+            "--inputs-hash", empreinte, "--site-version", site_version, "--memoire", os.path.join(a.out, MEMOIRE)]
     if os.path.isfile(man): args += ["--manuel", man]
     if os.path.isfile(excl): args += ["--exclusions", excl]
     if a.previous: args += ["--previous", a.previous]

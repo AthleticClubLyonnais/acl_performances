@@ -22,6 +22,7 @@ header::before{content:"";position:absolute;inset:0;background:repeating-linear-
 .logo{height:92px;width:auto;display:block;flex:none}
 .head-txt{flex:1 1 470px;min-width:260px;border-left:2px solid rgba(255,255,255,.35);padding-left:28px}
 .head-stats{display:flex;gap:10px;flex-wrap:wrap}
+.head .ver,.head-txt .ver{font-size:12.5px;opacity:.8;margin-top:3px;letter-spacing:.3px}
 .hs{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:8px 12px;text-align:center;min-width:84px}
 .hs b{display:block;font-family:var(--titre);font-size:26px;line-height:1.05;letter-spacing:.3px}
 .hs span{font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;font-family:var(--titre);opacity:.85}
@@ -315,6 +316,7 @@ a.lienath{color:var(--noir);font-weight:600;text-decoration:none}a.lienath:hover
       <div class="marque">Athletic Club du Lyonnais</div>
       <h1>Performances &amp; records</h1>
       <div class="sous" id="sous">Chargement…</div>
+      <div class="ver" id="ver" hidden></div>
     </div>
     <div class="head-stats" id="head-stats"></div>
   </div>
@@ -1036,7 +1038,7 @@ $('#at-nom').oninput=e=>{const v=e.target.value.trim();const a=noms.find(x=>x.n=
 const BIRTH=D.births||[];
 const CONTACT_RGPD='';/* adresse e-mail de contact du club, ex. 'secretariat@…' ; vide = texte générique */
 (function(){const fd=n=>{n=String(n);return n.slice(6,8)+'/'+n.slice(4,6)+'/'+n.slice(0,4)};const L=D.last,y=Math.floor(L/10000),m=Math.floor(L/100)%100,sa=m>=9?y:y-1;
-const set=(i,t)=>{const e=document.getElementById(i);if(e)e.textContent=t};set('m-saison',sa+'/'+String(sa+1).slice(2));set('m-last',fd(L));
+const set=(i,t)=>{const e=document.getElementById(i);if(e)e.textContent=t};set('m-saison',sa+'/'+String(sa+1).slice(2));set('m-last',fd(L));if(D.siteVersion){const v=document.getElementById('ver');if(v){v.textContent='Version '+String(D.siteVersion).replace(/^v/,'')+(D.built?' · mise à jour des données le '+D.built.split('-').reverse().join('/'):'');v.hidden=false}}
 if(D.recdate){const r=String(D.recdate).split('-');set('m-rec',r[2]+'/'+r[1]+'/'+r[0])}})();
 if(CONTACT_RGPD){const c=document.getElementById('rgpd-contact');if(c)c.innerHTML='<a href="mailto:'+CONTACT_RGPD+'?subject=Demande%20RGPD%20-%20page%20performances">'+CONTACT_RGPD+'</a>'}
 /* position = année de catégorie (âge de saison - 8) + fraction de la saison (sept. -> août) : n'utilise que l'année de naissance */
