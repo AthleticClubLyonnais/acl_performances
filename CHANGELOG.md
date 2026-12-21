@@ -5,6 +5,27 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 Le package [`athletics-performance`](https://github.com/AthleticClubLyonnais/athletics-performance) (logique métier) est versionné séparément ; cette version utilise la 0.3.0.
 
+## [0.4.1] - 2026-12-21
+
+Corrections de cohérence sur les classements, les fiches athlètes et les pages hors stade.
+
+### Ajouté
+
+- Titre stable « ACL Performances & Records » et favicon en haut des onglets du navigateur.
+- Dans les faits marquants d'une fiche athlète, synthèse des podiums hors stade : TOP 1, TOP 3 et TOP 10 sur l'ensemble des courses.
+- Légende des participations hors stade distinguant les athlètes des catégories Éveil athlé/Poussins des autres catégories.
+
+### Modifié
+
+- Les rangs de la page de la semaine sont calculés jusqu'à la fin de la semaine incluse, sans utiliser les performances futures.
+- Les faits marquants d'une fiche athlète privilégient les records battus, puis les TOP 3 club/catégorie.
+- Les participations hors stade sont comptées séparément pour les catégories Éveil athlé/Poussins ; elles ne sont plus présentées comme des résultats du club.
+
+### Corrigé
+
+- Enregistrement des records clubs absents du détail d'une catégorie (notamment certaines épreuves longues ou catégories), afin qu'une meilleure performance du club soit signalée comme record.
+- Graphique des participations hors stade par édition : les Éveils athlé/Poussins sont représentés séparément et excluent les résultats détaillés du club.
+
 ## [0.4.0] - 2026-12-20
 
 Refonte graphique (bandeau vert, recherche globale, pages titrées), navigation par menu « Exploration », fiche athlète complète (stade, route, hors stade) et histogrammes qui distinguent les performances au vent non homologuées.
@@ -102,6 +123,8 @@ Première version de l'application : le site est désormais généré par une ch
 - Workflow `pages.yml` (déploiement du dossier `site/` commité), remplacé par `publier.yml`.
 - Page unique `site/index.html` commitée, remplacée par les pages générées.
 
+[0.4.1]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AthleticClubLyonnais/acl_performances/releases/tag/v0.1.0
