@@ -5,6 +5,26 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 Le package [`athletics-performance`](https://github.com/AthleticClubLyonnais/athletics-performance) (logique métier) est versionné séparément ; cette version utilise la 0.3.0.
 
+## [0.4.2] - 2026-12-28
+
+Affichage mobile corrigé et records de catégorie mieux identifiés dans la page de la semaine.
+
+### Ajouté
+
+- Page de la semaine : badge « 1er record » (avec la catégorie) quand aucune performance antérieure du club n'existe dans la catégorie ; l'ancien record de la catégorie est rappelé dans le détail d'un record battu.
+
+### Modifié
+
+- Un record de catégorie est détecté même avec peu de performances antérieures (5 km CA, triple saut JU, tranches de Masters…), dès que la table des records contient une référence pour la catégorie.
+- Bouton « Copier le lien » réduit à une icône ronde sur mobile.
+- Axe des saisons de la trajectoire : libellés plus espacés pour éviter les chevauchements.
+
+### Corrigé
+
+- Mobile : plus aucun élément ne dépasse de l'écran (recherche, bandeau, sélecteurs, boutons d'action, cartes) ; la page ne dézoome plus.
+- Mobile : les épreuves de la fiche athlète s'affichent en blocs au lieu d'un tableau coupé à droite, et le graphique de position n'est plus rogné.
+- Mini-distribution : le texte de la meilleure performance reste dans le cadre sur écran étroit.
+
 ## [0.4.1] - 2026-12-21
 
 Corrections de cohérence sur les classements, les fiches athlètes et les pages hors stade.
@@ -123,6 +143,7 @@ Première version de l'application : le site est désormais généré par une ch
 - Workflow `pages.yml` (déploiement du dossier `site/` commité), remplacé par `publier.yml`.
 - Page unique `site/index.html` commitée, remplacée par les pages générées.
 
+[0.4.2]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.2.0...v0.3.0

@@ -6,7 +6,7 @@ Tableau de bord de l'Athletic Club du Lyonnais : performances de la semaine, dis
 
 **Le code est public ; les données ne le sont pas.** Le dépôt ne contient aucune donnée : les données restent sur le Drive du club, lues par le workflow grâce à des secrets GitHub (`RCLONE_*`, `GDRIVE_*_FOLDER_ID`). En revanche **la page publiée contient des noms d'athlètes, dont des mineurs** : voir la section Confidentialité.
 
-Version actuelle : **0.4.0** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.4.2** (voir [CHANGELOG.md](CHANGELOG.md)).
 
 ## Fonctionnement
 

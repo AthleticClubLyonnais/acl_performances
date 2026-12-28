@@ -565,6 +565,63 @@ html{scrollbar-gutter:stable}
 }
 
 @media(max-width:760px){.bt{display:block}.logochip .logo{height:38px}header h1{font-size:17px;white-space:normal}.brand{gap:10px;min-width:0}}
+/* ===================== Mobile : correctif global ===================== */
+.champ:has(>.btn[hidden]){display:none}
+.gsearch{flex:0 1 240px;min-width:120px}   /* la recherche se réduit au lieu de sortir de l'écran */
+table.fiche .jauge{height:auto;overflow:visible;background:none;border-radius:0;margin-top:0}   /* graphique de position : n'est plus rogné */
+#hs-contenu>.barre{background:none}
+@media(max-width:760px){
+  /* rien ne dépasse de l'écran (sinon la page dézoome et le bouton « lien » sort du cadre) */
+  .brand{flex:1 1 100%;max-width:100%}.bt{flex:1 1 0;min-width:0}
+  header h1{font-size:15.5px;white-space:nowrap}header .ver{white-space:normal;font-size:11.5px;line-height:1.3}
+  .champ,.barre{min-width:0;max-width:100%}
+  /* chiffres du bandeau : l'essentiel, sans barre de défilement */
+  .head-stats{flex-wrap:wrap;overflow:visible;gap:0 14px;padding-bottom:0}
+  .head-stats .hs:nth-child(3):not(:last-child),.head-stats .hs:nth-child(4):not(:last-child){display:none}
+  .sous{font-size:11.5px;line-height:1.35}
+  #sem-titre{font-size:14px!important}
+  /* boutons d'action : pleine largeur, une ligne, sans libellé vide au-dessus */
+  .barre .champ:has(>.btn),.barre .champ:has(>.seg){flex:1 1 100%}
+  .champ:has(>.btn)>label{display:none}
+  .champ>.btn{width:100%;font-size:13.5px;letter-spacing:0;padding:11px 8px;line-height:1.2;border-radius:22px}
+  .idb .btn{white-space:nowrap;padding:10px 8px;font-size:14px;letter-spacing:.2px}
+  #ep-go{white-space:nowrap}
+  /* sélecteurs : passent à la ligne proprement au lieu de déborder */
+  .champ>.seg,#pa-vue{display:flex;flex-wrap:wrap;max-width:100%;border-radius:19px;align-self:flex-start}
+  .champ>.seg button,#pa-vue button{flex:0 1 auto;padding:7px 11px;font-size:13.5px}
+  #rc-pdf{width:100%}#rc-pdf a{flex:1 1 0;text-align:center;white-space:nowrap;padding:8px 4px!important;font-size:13.5px!important;border-radius:999px!important}
+  .scopebar{flex-wrap:wrap;gap:6px 10px}.scopebar .rc-fam{flex-wrap:wrap;overflow:visible}
+  .rc-fam{scrollbar-width:none}.rc-fam::-webkit-scrollbar{display:none}
+  /* cartes */
+  .carte{padding:16px 14px}.carte h2{font-size:20px;line-height:1.15}.carte h2.nm{font-size:32px}
+  .cartes.liste .perf>.qui{white-space:normal;overflow:visible;line-height:1.35}
+  .cartes.liste .perf>.quoi{white-space:normal;overflow:visible}
+  .cartes.liste .qui .chip,.cartes.liste .qui .clb{margin:0 0 0 5px}
+  .leg{display:block;margin:4px 0 0}.leg i:first-child{margin-left:0}
+  .hsb{flex:1 0 46px;min-width:46px}
+  /* fiche athlète : une épreuve = un bloc (épreuve et perf, puis position et rang) au lieu d'un tableau coupé à droite */
+  table.fiche.st,table.fiche.st tbody{display:block}
+  table.fiche.st thead{display:none}
+  table.fiche.st tr.clic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--sep)}
+  table.fiche.st tr.clic>td{display:block;border:0;padding:0}
+  table.fiche.st tr.clic>td:nth-child(3){display:none}
+  table.fiche.st tr.clic:hover td{background:transparent}
+  table.fiche.st td.e b{font-size:15px}
+  table.fiche.st td.pf{text-align:right}
+  table.fiche.st td.pf .badge{display:block;width:max-content;margin:3px 0 0 auto}
+  table.fiche.st tr.clic>td.num{font-size:13px;white-space:nowrap}
+  table.fiche.st tr.clic>td.num small{display:inline;margin-left:4px}
+  table.fiche.st .jauge{flex-direction:row;align-items:center;gap:8px}
+  table.fiche.st .jauge svg{min-width:0;max-width:190px}
+  table.fiche.st tr.clic.ouvert{box-shadow:inset 4px 0 0 var(--soleil);padding-left:10px}
+  table.fiche.st tr.clic.ouvert td:first-child{box-shadow:none}
+  table.fiche.st tr.det:not([hidden]),table.fiche.st tr.det:not([hidden])>td{display:block}
+  .detp{padding:14px 12px}
+  /* lien : bouton rond, dans le cadre, sans masquer le contenu */
+  #lien{right:12px;bottom:12px;min-width:44px;height:44px;padding:0 13px;border-radius:22px;font-size:15px}
+  #lien .t{display:none}
+  footer{padding-bottom:64px}
+}
 </style>
 </head>
 <body data-page="__PAGE__">
@@ -713,7 +770,7 @@ html{scrollbar-gutter:stable}
     <div class="carte"><h2>Plus grands détenteurs</h2><p class="note">Records individuels. Cliquer sur un nom pour filtrer.</p><div id="rc-top" class="rel"></div></div>
   </div>
 </section>
-<button id="lien" type="button" title="Copier le lien direct vers cette vue">🔗 Copier le lien</button>
+<button id="lien" type="button" aria-label="Copier le lien direct vers cette vue" title="Copier le lien direct vers cette vue">🔗<span class="t"> Copier le lien</span></button>
 <footer>
   <details><summary>Méthode, sources et limites</summary>
   <p><b>Données</b> : exports SI-FFA des performances de l'AC Tassin de 2003 à 2019, puis de l'ACL et de ses sections (ACT, ACD, ACM) depuis 2020, saison <span id="m-saison"></span> jusqu'au <span id="m-last"></span>, et classeur des records du <span id="m-rec"></span>. Avant 2020, seul l'historique de l'AC Tassin est disponible (les athlètes des autres sections n'y figurent pas) ; avant 2003, aucune donnée. Les sections ACD et ACM sont présentes respectivement à partir de 2020 et de 2025.</p>
@@ -908,9 +965,13 @@ function analyser(i,d0){
   const dE=plusJours(d0,7); /* historique arrêté à la fin de la semaine (incluse), jamais au-delà */
   const sc=stat(ev,sx,cat,dE),sa=stat(ev,sx,null,dE);
   const pc=position(sc,x),pa=position(sa,x);
-  let statut='',abs=false,ref=null;
+  let statut='',abs=false,ref=null,premier=false;
   if(!vent){ref=refRec(ev,sx,cat,d0);
-    if(ref&&(ref.w||ref.n>=10)){statut=x>ref.g+1e-9?'battu':Math.abs(x-ref.g)<1e-9?'egal':''}
+    /* la table des records ne garde que le record actuel : si celui de la catégorie est plus récent que la semaine, l'ancien n'y est plus et la
+       référence est la meilleure perf des données d'avant la semaine, même s'il y en a peu (5 km CA, triple saut JU, tranches de Masters…) */
+    const officiel=recs[ev+'|'+sx+'|'+cat];
+    if(ref&&(ref.w||ref.n>=10||officiel)){statut=x>ref.g+1e-9?'battu':Math.abs(x-ref.g)<1e-9?'egal':''}
+    else if(!ref&&officiel&&x>=gd(ev,officiel[4])-1e-9){statut='battu';premier=true} /* aucune perf avant : c'est elle qui a créé le record de la catégorie */
     if(statut){const rc=refClub(ev,sx,d0);abs=!rc||x>=rc.g-1e-9}}
   // record personnel : meilleure perf de l'athlète jusqu'à cette date (tous temps)
   let pb=false;const all=stat(ev,sx,null);let meilleurAvant=-Infinity;
@@ -920,7 +981,7 @@ function analyser(i,d0){
   const t3a=!vent&&pa.rankA<=3&&pa.na>=MIN_ATH,t3c=!vent&&pc.rankA<=3&&pc.na>=MIN_ATH;
   const tp3=!vent&&pa.rank<=3&&pa.n>=MIN_PERF,tp10=!vent&&pa.rank<=10&&pa.n>=MIN_PERF,tpc3=!vent&&pc.rank<=3&&pc.n>=MIN_PERF;
   const refAff=statut?ref:refRec(ev,sx,cat,dE);
-  return {i,ev,sx,cat,dE,val:r[3],abs,pc,pa,ref:refAff,statut,pb,t3a,t3c,tp3,tp10,tpc3,vent:vent?r[7]:0,date:r[4],ath:r[5],lieu:r[6],club:r[8]||0,pend:r[11]||0};
+  return {i,ev,sx,cat,dE,val:r[3],abs,pc,pa,ref:refAff,statut,premier,pb,t3a,t3c,tp3,tp10,tpc3,vent:vent?r[7]:0,date:r[4],ath:r[5],lieu:r[6],club:r[8]||0,pend:r[11]||0};
 }
 
 /* ───── hors stade : faits marquants de la semaine (cross, route, trail) ───── */
@@ -1005,7 +1066,7 @@ function renderSemaine(){
     const ev=EV[a.ev];const fem=a.sx===1;
     const c=el('div','perf '+(ROUTE_EV.has(a.ev)?'hsc2':'stade')+(a.statut?(a.abs?' rec':' reccat'):''));c.tabIndex=0;c.setAttribute('role','button');
     const badges=[];
-    if(a.statut==='battu')badges.push(a.abs?'<span class="badge or">Record club</span>':'<span class="badge top">Record catégorie</span>');
+    if(a.statut==='battu')badges.push(a.abs?'<span class="badge or">Record club</span>':`<span class="badge top">${a.premier?'1er record '+a.cat:'Record catégorie'}</span>`);
     else if(a.statut==='egal')badges.push(a.abs?'<span class="badge or">Égale le record club</span>':'<span class="badge top">Égale le record catégorie</span>');
     if(!(a.statut&&a.abs)){
       const cl=[];
@@ -1020,6 +1081,8 @@ function renderSemaine(){
     if(!a.vent){
       if(a.pa.n>=30)det+=`<div class="jl"><b>${ordinal(a.pa.rankA,fem)}</b> ${fem?'meilleure':'meilleur'} athlète du club · <b>${ordinal(a.pa.rank,true)}</b> perf de l'histoire (${fr(a.pa.n)} perfs)</div>`;
       if(a.pc.n>=30)det+=`<div class="jl"><b>${ordinal(a.pc.rankA,fem)}</b> en ${a.cat} (${fr(a.pc.n)} perfs)</div>`;
+      if(a.statut==='battu'&&a.ref)det+=`<div class="jl">Ancien record ${a.cat} : ${esc(a.ref.txt)} (${esc(nomRec(a.ref.ath))})</div>`;
+      if(a.premier)det+=`<div class="jl">Première performance connue du club en ${a.cat} sur cette épreuve</div>`;
       if(!a.statut&&a.ref)det+=`<div class="jl" style="color:var(--gris)">Record ${a.cat} : ${esc(a.ref.txt)} (${esc(a.ref.ath)})</div>`;
     }
     if(!det)det='<div class="jl" style="color:var(--gris)">Trop peu de performances comparables pour situer.</div>';
@@ -1036,7 +1099,7 @@ function renderSemaine(){
     c.onclick=tog;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}};
     C.appendChild(c);
   }
-  $('#sem-note').textContent=`${shown.length+relPage.length} performance(s) affichée(s)${total>shown.length+relPage.length?` sur ${total}`:''}. Clique sur une carte pour la développer. Les rangs et les statistiques tiennent compte de tout l'historique jusqu'à la fin de la semaine incluse (jamais au-delà) ; un record est un record battu par rapport à l'historique d'avant la semaine. Record club (or) : meilleure performance de l'épreuve toutes catégories ; record catégorie (vert) : record de la catégorie. TOP 3 / 10 PERFS : rang de la performance dans l'histoire de l'épreuve (au moins ${MIN_PERF} perfs) ; TOP 3 ATHLÈTES : rang de l'athlète parmi les athlètes du club (au moins ${MIN_ATH} athlètes).`;
+  $('#sem-note').textContent=`${shown.length+relPage.length} performance(s) affichée(s)${total>shown.length+relPage.length?` sur ${total}`:''}. Clique sur une carte pour la développer. Les rangs et les statistiques tiennent compte de tout l'historique jusqu'à la fin de la semaine incluse (jamais au-delà) ; un record est un record battu par rapport à l'historique d'avant la semaine. Record club (or) : meilleure performance de l'épreuve toutes catégories ; record catégorie (vert) : record de la catégorie (« 1er record » : aucune performance connue avant dans la catégorie). TOP 3 / 10 PERFS : rang de la performance dans l'histoire de l'épreuve (au moins ${MIN_PERF} perfs) ; TOP 3 ATHLÈTES : rang de l'athlète parmi les athlètes du club (au moins ${MIN_ATH} athlètes).`;
 }
 seg('#sem-vue',v=>{sem.vue=v;renderSemaine()});
 $('#sem-prec').onclick=()=>{const i=semaines.filter(w=>w<sem.debut).pop();sem.debut=i||sem.debut;renderSemaine()};
@@ -1204,7 +1267,7 @@ function renderSaison(s,recG){
   const y0=ss[0],y1=ss[ss.length-1];const UN=iw/(y1-y0+1),X=y=>m.l+(y-y0+.5)*UN,Y=g=>m.t+ih-(g-lo)/(hi-lo)*ih;
   let sv=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution par saison">`;
   nice(lo,hi,4).t.forEach(t=>{sv+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e0eaea"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${fmtAxe(s.ev,unG(s.ev,t),Math.abs(nice(lo,hi,4).st))}</text>`});
-  const pas=Math.max(1,Math.ceil(46/UN));for(let y=y0;y<=y1;y++){if((y-y0)%pas===0)sv+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle">${y-1}/${String(y).slice(2)}</text>`}
+  const pas=Math.max(1,Math.ceil(56/UN));for(let y=y0;y<=y1;y++){if((y-y0)%pas===0)sv+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle">${y-1}/${String(y).slice(2)}</text>`}
   if(recG!=null)sv+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(recG)}" y2="${Y(recG)}" stroke="#f2b134" stroke-width="2" stroke-dasharray="5 4"/>`;
   const CCOL_=0;
   const CCOL=['#9aa7a7','#007377','#8FD0C5','#8E2C35','#C59228'];
@@ -1502,8 +1565,9 @@ function miniDist(host,s,marks,recG,best){
   sv+=marks.filter(x=>x!==best&&x>=lo&&x<=hi).map(x=>`<circle cx="${X(x)}" cy="${base}" r="3.6" fill="#007377" fill-opacity=".65" stroke="#fff" stroke-width="1"/>`).join('');
   const xb=X(best),an=xb>W-130?'end':xb<110?'start':'middle',tx=an==='end'?xb+8:an==='start'?xb-8:xb;
   sv+=`<line x1="${xb}" x2="${xb}" y1="${m.t-4}" y2="${base}" stroke="#007377" stroke-width="3.5"/><circle cx="${xb}" cy="${m.t-4}" r="6" fill="#007377" stroke="#fff" stroke-width="2"/>`;
-  sv+=`<text x="${tx}" y="${m.t-30}" text-anchor="${an}" font-size="15" font-weight="700" fill="#005a5d" ${halo} style="font-family:var(--titre);letter-spacing:.3px">${fm(best)}</text><text x="${tx}" y="${m.t-15}" text-anchor="${an}" font-size="11.5" fill="#5f6b6d" ${halo}>${sub}</text>`;
+  sv+=`<text x="${tx}" y="${m.t-30}" text-anchor="${an}" font-size="15" font-weight="700" fill="#005a5d" ${halo} style="font-family:var(--titre);letter-spacing:.3px">${fm(best)}</text><text x="${tx}" y="${m.t-15}" text-anchor="${an}" class="mds" font-size="11.5" fill="#5f6b6d" ${halo}>${sub}</text>`;
   host.innerHTML=sv+'</svg>';
+  {const st=host.querySelector('.mds'),b=st.getBBox();let dx=0;if(b.x+b.width>W-2)dx=W-2-b.x-b.width;if(b.x+dx<2)dx=2-b.x;if(dx)st.setAttribute('x',+st.getAttribute('x')+dx)} /* écran étroit : le texte reste dans le cadre */
   /* survol : valeur sous la souris, nombre de perfs meilleures, performance la plus proche */
   const svg=host.querySelector('svg'),hl=svg.querySelector('.hvl'),hc=svg.querySelector('.hvc');svg.style.touchAction='pan-y';
   const PR=s.rows.map(i=>[gd(s.ev,R[i][3]),i]).sort((a,b)=>a[0]-b[0]);
@@ -2041,7 +2105,7 @@ function lireAdresse(){
   return o}
 /* l'adresse reste à jour quand on change de filtre */
 {const w=(n,f)=>function(){f.apply(this,arguments);majUrl()};renderSemaine=w('s',renderSemaine);renderEpreuve=w('e',renderEpreuve);renderAthlete=w('a',renderAthlete);renderRecords=w('r',renderRecords);renderPanorama=w('p',renderPanorama);renderHS=w('h',renderHS)}
-$('#lien').onclick=()=>{const u=location.href.split('#')[0]+hashEtat();const ok=()=>{const b=$('#lien');b.textContent='Lien copié ✓';setTimeout(()=>{b.textContent='🔗 Copier le lien'},1600)};
+$('#lien').onclick=()=>{const u=location.href.split('#')[0]+hashEtat();const ok=()=>{const b=$('#lien');b.textContent='Lien copié ✓';setTimeout(()=>{b.innerHTML='🔗<span class="t"> Copier le lien</span>'},1600)};
   const repli=()=>{try{const t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();const r=document.execCommand('copy');t.remove();if(r)ok();else prompt('Lien à copier :',u)}catch(e){prompt('Lien à copier :',u)}};
   try{navigator.clipboard.writeText(u).then(ok,repli)}catch(e){repli()}};
 try{history.scrollRestoration='manual'}catch(e){}
