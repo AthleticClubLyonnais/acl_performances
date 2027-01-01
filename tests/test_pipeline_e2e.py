@@ -285,10 +285,10 @@ def test_pdf_jaune_6_mois_vert_relais_et_masters(tmp_path):
     assert p.meilleur([ligne("4 X 100m", "JU", 44.1, 1), ligne("4 X 100m", "SE", 42.5, 1), ligne("4 X 100m", "ES", 43.0, 1)]) == 42.5
     assert p.meilleur([ligne("100m", "SE", 10.9), ligne("100m", "JU", 11.2)]) == 10.9
     data = {"built": "2026-12-20", "recall": [ligne("100m", "SE", 10.9), ligne("100m", "M3", 12.5), ligne("100m", "M5", 13.1), ligne("200m", "M3", 25.0)]}
-    assert p.colonnes(data, 0) == (["BE", "MI", "CA", "JU", "ES", "SE", "VE"], ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"])
+    assert p.colonnes(data, 0) == (["BE", "MI", "CA", "JU", "ES", "SE", "VE"], ["M1", "M2", "M3", "M4", "M5", "M6", "M7"])
     data["recall"].append(ligne("100m", "M8", 15.0))
     data["recall"].append(ligne("60m", "EA", 9.0))
-    assert p.colonnes(data, 0) == (["EA", "BE", "MI", "CA", "JU", "ES", "SE", "VE"], ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"])
+    assert p.colonnes(data, 0) == (["EA", "BE", "MI", "CA", "JU", "ES", "SE", "VE"], ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"])
     assert p.ecrire_pdf(data, 0, str(tmp_path / "m.pdf")) == 6      # les 6 records, masters compris
 
 

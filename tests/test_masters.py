@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "build"))
 
 from athletics_performance.club_records import ClubRecord  # noqa: E402
-from records_masters import completer_masters  # noqa: E402
+from records_masters import completer_masters, regrouper_m0  # noqa: E402
 
 
 def _rec(cat, perf="10'00''", val=600.0, ath="Ancien X", exists=True):
@@ -56,3 +56,28 @@ def test_la_liste_du_classeur_n_est_pas_modifiee():
     recs = [_rec("VE", val=1200.0)]
     _lancer(recs, [_ligne("M2", 1000.0)])
     assert len(recs) == 1 and recs[0].value == 1200.0 and recs[0].key == "k-VE"
+
+
+# ───────── M0 (35-39 ans) regroupés avec les seniors ─────────
+MN = {"5 Km Route": True}
+
+
+def test_m0_du_classeur_rejoint_les_seniors():
+    # meilleur que le record SE : il le remplace, en gardant la clé SE (mémoire des records)
+    recs = [_rec("SE", val=700.0), _rec("VEM0", val=650.0, ath="Trente Sept")]
+    sortie, n_se, _ = regrouper_m0(recs, lambda nom: None, MN)
+    assert [(r.category, r.value, r.athlete, r.key) for r in sortie] == [("SE", 650.0, "Trente Sept", "k-SE")] and n_se == 1
+    # moins bon : il disparaît simplement ; sans record SE : il le devient
+    sortie, n_se, _ = regrouper_m0([_rec("SE", val=600.0), _rec("VEM0", val=650.0)], lambda nom: None, MN)
+    assert [(r.category, r.value) for r in sortie] == [("SE", 600.0)] and n_se == 0
+    sortie, _, _ = regrouper_m0([_rec("VEM0", val=650.0)], lambda nom: None, MN)
+    assert [r.category for r in sortie] == ["SE"]
+
+
+def test_record_masters_etabli_par_un_m0_est_ecarte():
+    recs = [_rec("SE", val=600.0), _rec("VE", val=650.0, ath="Trente Sept")]      # mai 2010
+    sortie, _, n_ve = regrouper_m0(recs, lambda nom: 1973, MN)        # 37 ans : M0
+    assert n_ve == 1 and [r.category for r in sortie] == ["SE"]
+    for naissance in (1968, None):        # 42 ans (M1) ou âge inconnu : conservé
+        sortie, _, n_ve = regrouper_m0(recs, lambda nom, n=naissance: n, MN)
+        assert n_ve == 0 and [r.category for r in sortie] == ["SE", "VE"]

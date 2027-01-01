@@ -5,6 +5,23 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 Le package [`athletics-performance`](https://github.com/AthleticClubLyonnais/athletics-performance) (logique métier) est versionné séparément ; cette version utilise la 0.3.0.
 
+## [0.4.3] - 2027-01-01
+
+Les M0 comptent avec les seniors et les grands tableaux défilent plus facilement sur ordinateur.
+
+### Modifié
+
+- Les M0 (35-39 ans) sont regroupés avec les seniors (SE) partout : statistiques, records, hors stade et PDF. La partie Masters commence à M1 (40 ans). Réglage : `CATEGORIES_REGROUPEES` dans `acl_settings.py`.
+- Un record « Masters » établi par un M0 est remplacé par le meilleur record des tranches M1 à M7.
+
+### Ajouté
+
+- Ordinateur : réglettes de défilement horizontal au-dessus des tableaux larges et en bas de la fenêtre ; dans la grille des records, les catégories restent visibles pendant le défilement.
+
+### Corrigé
+
+- Fiche athlète : les faits marquants n'affichent plus « 0 TOP 3 ».
+
 ## [0.4.2] - 2026-12-28
 
 Affichage mobile corrigé et records de catégorie mieux identifiés dans la page de la semaine.
@@ -143,6 +160,7 @@ Première version de l'application : le site est désormais généré par une ch
 - Workflow `pages.yml` (déploiement du dossier `site/` commité), remplacé par `publier.yml`.
 - Page unique `site/index.html` commitée, remplacée par les pages générées.
 
+[0.4.3]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/AthleticClubLyonnais/acl_performances/compare/v0.3.0...v0.4.0

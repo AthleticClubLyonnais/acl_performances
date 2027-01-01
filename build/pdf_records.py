@@ -6,7 +6,7 @@ Mise en page paysage (A4), dans l'esprit de la page records.html :
   - dans chaque famille, les épreuves par distance croissante, en lignes ; les catégories BE → SE et vétérans (VE) en colonnes ;
   - en vert, le meilleur résultat toutes catégories (relais compris) ; en jaune avec cadre, les records des 3 derniers mois ;
     une étoile pour ce qui est non contrôlé dans SI-FFA ;
-  - sous la famille, les records masters détaillés par catégorie (M0 … M7), seulement pour les épreuves qui en ont ;
+  - sous la famille, les records masters détaillés par catégorie (M1 … M7 ; les M0 comptent avec les seniors), seulement pour les épreuves qui en ont ;
   - athlètes écrits « Prénom NOM ».
 Les PDF sont produits à partir des mêmes données que la page records.html (jeu de données `data`).
 """
@@ -40,7 +40,8 @@ FICHIERS = {0: "Records-ACL-Hommes.pdf", 1: "Records-ACL-Femmes.pdf", 2: "Record
 # Ordre des familles d'épreuves (une nouvelle page à chaque famille) ; un groupe inconnu du classeur passe en dernier.
 ORDRE_GROUPES = ["Sprint", "Sprint - Relais", "Haies", "Epreuves Combinées", "1/2 Fond", "Fond et Hors Stade", "Marche", "Sauts", "Lancers"]
 CATS = ["BE", "MI", "CA", "JU", "ES", "SE", "VE"]            # colonnes habituelles ; EA, PO ou toute autre catégorie présente dans les données s'ajoutent
-MASTERS = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]   # M8, M9… s'ajoutent s'il y en a
+MASTERS = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"]   # M8, M9… s'ajoutent s'il y en a
+SOUS_COLONNES = {"SE": ("SE", "M0 inclus"), "VE": ("Masters", "40 ans et +")}
 AGES_MASTERS = {f"M{i}": f"{35 + 5 * i}-{39 + 5 * i}" for i in range(12)}
 RECENT_MOIS = 3          # « record récent » : établi dans les 3 derniers mois (comme la page web, à régler aussi dans template.html : rcCoupe)
 SOUS_TITRE = "Athletic Club du Lyonnais  ·  Athletic Club Dardilly  ·  Athletic Club Meyzieu  ·  Athletic Club Tassin"
@@ -133,7 +134,7 @@ def _rang_groupe(nom):
 
 def groupes(data, sexe):
     """{groupe: {épreuve: [lignes]}} pour un sexe : groupes dans l'ordre d'ORDRE_GROUPES, épreuves par distance croissante.
-    Les lignes masters (M0…) sont incluses ; elles sont présentées à part, sous leur famille."""
+    Les lignes masters (M1…) sont incluses ; elles sont présentées à part, sous leur famille."""
     out = {}
     for r in data["recall"]:
         if r[2] == sexe:
@@ -308,7 +309,7 @@ def ecrire_pdf(data, sexe, chemin):
         premier = False
         story.append(_Marqueur(groupe))
         if principaux:
-            t, k = _tableau(principaux, cats, [("Masters", "35 ans et +") if c == "VE" else (c, "") for c in cats], lab, (larg - lab) / len(cats), cut)
+            t, k = _tableau(principaux, cats, [(SOUS_COLONNES.get(c, (c, ""))) for c in cats], lab, (larg - lab) / len(cats), cut)
             story.append(t)
             n += k
         if masters:                      # masters détaillés par catégorie, juste sous la famille concernée

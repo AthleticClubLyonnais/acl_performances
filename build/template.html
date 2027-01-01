@@ -622,6 +622,28 @@ table.fiche .jauge{height:auto;overflow:visible;background:none;border-radius:0;
   #lien .t{display:none}
   footer{padding-bottom:64px}
 }
+/* réglettes de défilement horizontal (ordinateur) : une au-dessus du tableau (dans la grille des records, elle porte aussi les catégories et reste visible en haut), une qui reste collée en bas de la fenêtre tant que le tableau est à l'écran */
+.regl{display:none}
+@media screen and (min-width:761px){
+  .regl.on{display:block;overflow-x:scroll;overflow-y:hidden;height:14px;background:#eef3f3;border-radius:7px}
+  .regl>div{height:1px}
+  .regl.haut{margin:4px 0 6px}
+  .regl.haut.tetes{position:sticky;top:0;z-index:6;height:46px;margin:4px 0 0;background:#fff;border-radius:0}
+  .regl.haut.tetes>div{position:relative;height:32px}
+  .regl.haut.tetes span{position:absolute;top:0;line-height:32px;text-align:center;font-size:11.5px;letter-spacing:.9px;color:var(--gris);font-weight:700;text-transform:uppercase;white-space:nowrap}
+  .regl.haut.tetes b{position:sticky;left:0;z-index:1;display:block;box-sizing:border-box;padding-left:8px;background:#fff;line-height:32px;font-size:11.5px;letter-spacing:.9px;color:var(--gris);text-transform:uppercase}
+  .tab-scroll.regle .rc-grid thead{visibility:collapse}
+  .rc-grid tr.sep td span{position:sticky;left:8px;display:inline-block}
+  body:has(.regl.bas.on) #lien{bottom:36px}
+  .regl.bas{position:sticky;bottom:6px;z-index:5;margin-top:6px;box-shadow:0 0 0 3px #fff}
+  .regl::-webkit-scrollbar{height:14px}
+  .regl::-webkit-scrollbar-track{background:#e3ebeb;border-radius:7px}
+  .regl::-webkit-scrollbar-thumb{background:var(--vert);border-radius:7px;border:3px solid #e3ebeb}
+  .regl::-webkit-scrollbar-thumb:hover{background:var(--vert-fonce)}
+  .tab-scroll.regle{scrollbar-width:none}
+  .tab-scroll.regle::-webkit-scrollbar{display:none}
+  @supports not selector(::-webkit-scrollbar){.regl.on{scrollbar-color:var(--vert) #e3ebeb}}
+}
 </style>
 </head>
 <body data-page="__PAGE__">
@@ -733,7 +755,7 @@ table.fiche .jauge{height:auto;overflow:visible;background:none;border-radius:0;
     <div class="champ"><label for="pa-saison">Saison</label><select id="pa-saison"></select></div>
     <div class="champ"><label>Sexe</label><div class="seg" id="pa-sx"><button data-v="*" aria-pressed="true">Tous</button><button data-v="1" aria-pressed="false">Femmes</button><button data-v="0" aria-pressed="false">Hommes</button></div></div>
     <div class="champ"><label for="pa-club">Club d'origine</label><select id="pa-club"></select></div>
-    <div class="champ"><label for="pa-cat">Catégories</label><select id="pa-cat"><option value="*">Toutes</option><option value="j">Jeunes (EA – JU)</option><option value="s">Espoirs et seniors</option><option value="m">Masters</option></select></div>
+    <div class="champ"><label for="pa-cat">Catégories</label><select id="pa-cat"><option value="*">Toutes</option><option value="j">Jeunes (EA – JU)</option><option value="s">Espoirs et seniors (M0 inclus)</option><option value="m">Masters (M1 et +)</option></select></div>
     <div class="champ"><label for="pa-grp">Épreuves</label><select id="pa-grp"></select></div>
     <div class="champ"><label for="pa-q">Athlète</label><input type="text" id="pa-q" placeholder="nom…" style="min-width:140px"></div>
   </div>
@@ -757,7 +779,7 @@ table.fiche .jauge{height:auto;overflow:visible;background:none;border-radius:0;
   <div class="rc-fam" id="rc-fam" role="tablist" aria-label="Famille d'épreuves"></div>
   <div class="barre">
     <div class="champ"><label>Sexe</label><div class="seg" id="rc-sexe"><button data-v="*" aria-pressed="true">Tous</button><button data-v="1" aria-pressed="false">Femmes</button><button data-v="0" aria-pressed="false">Hommes</button></div></div>
-    <div class="champ"><label>Catégories</label><div class="seg" id="rc-cats"><button data-v="j" aria-pressed="true">Jeunes &amp; seniors</button><button data-v="m" aria-pressed="false">Masters</button></div></div>
+    <div class="champ"><label>Catégories</label><div class="seg" id="rc-cats"><button data-v="j" aria-pressed="true">Jeunes &amp; seniors</button><button data-v="m" aria-pressed="false" title="À partir de M1 (40 ans) ; les M0 comptent avec les seniors">Masters</button></div></div>
     <div class="champ"><label>Affichage</label><div class="seg" id="rc-vue"><button data-v="grille" aria-pressed="true">Grille</button><button data-v="liste" aria-pressed="false">Liste</button></div></div>
     <div class="champ"><label for="rc-q">Recherche</label><input type="text" id="rc-q" placeholder="épreuve, athlète, lieu…" style="min-width:200px"></div>
     <div class="champ" id="rc-pdf-box" hidden><label>Export PDF</label><div id="rc-pdf" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
@@ -774,7 +796,7 @@ table.fiche .jauge{height:auto;overflow:visible;background:none;border-radius:0;
 <footer>
   <details><summary>Méthode, sources et limites</summary>
   <p><b>Données</b> : exports SI-FFA des performances de l'AC Tassin de 2003 à 2019, puis de l'ACL et de ses sections (ACT, ACD, ACM) depuis 2020, saison <span id="m-saison"></span> jusqu'au <span id="m-last"></span>, et classeur des records du <span id="m-rec"></span>. Avant 2020, seul l'historique de l'AC Tassin est disponible (les athlètes des autres sections n'y figurent pas) ; avant 2003, aucune donnée. Les sections ACD et ACM sont présentes respectivement à partir de 2020 et de 2025.</p>
-  <p><b>Quantile</b> : part des performances (vent fort compris) de la même épreuve, du même sexe (et de la même catégorie si choisi) que la performance dépasse, les égalités comptant pour moitié. <b>Trajectoire par année de catégorie</b> : année de catégorie = saison (année de fin) moins année de naissance, soit BE1, BE2, MI1, MI2, CA1… (puis SE 23, SE 24… et Masters) ; au sein d'une année, les points suivent le déroulement de la saison de septembre à août. La bande grise est la zone où se situent 80 % des performances du club à ce stade de la saison (fenêtre glissante de quatre mois, au moins 10 performances), la ligne pointillée leur médiane ; elle se déplace donc avec la progression au fil de la saison. Les graphiques sont interactifs : survol, clic sur une barre ou une saison, légende cliquable. <b>Rang</b> : classement parmi les meilleures performances de chaque athlète.</p>
+  <p><b>Quantile</b> : part des performances (vent fort compris) de la même épreuve, du même sexe (et de la même catégorie si choisi) que la performance dépasse, les égalités comptant pour moitié. <b>Trajectoire par année de catégorie</b> : année de catégorie = saison (année de fin) moins année de naissance, soit BE1, BE2, MI1, MI2, CA1… (puis SE 23, SE 24… jusqu'à SE 39, et Masters à partir de M1, 40 ans) ; au sein d'une année, les points suivent le déroulement de la saison de septembre à août. La bande grise est la zone où se situent 80 % des performances du club à ce stade de la saison (fenêtre glissante de quatre mois, au moins 10 performances), la ligne pointillée leur médiane ; elle se déplace donc avec la progression au fil de la saison. Les graphiques sont interactifs : survol, clic sur une barre ou une saison, légende cliquable. <b>Rang</b> : classement parmi les meilleures performances de chaque athlète.</p>
   <p><b>Règles</b> : vent supérieur à +2,0 m/s (50 m à 200 m, haies, longueur, triple saut) : la performance est conservée mais exclue des records, classements et PB ; chronos manuels convertis en équivalent électronique ; salle et plein air séparés ; les sous-performances d'épreuves combinées comptent pour l'épreuve ; relais et totaux de points exclus. Les quantiles sont affichés à partir de 30 performances.</p>
   <p>Page interne au club : elle contient des noms d'athlètes, dont des mineurs. À ne pas diffuser en dehors de l'ACL.</p></details>
   <details id="rgpd"><summary>À propos et vos droits (RGPD)</summary>
@@ -798,8 +820,8 @@ const VUE_DEFAUT={index:'semaine',stade:'epreuve',horsstade:'hs',records:'record
 const EV=D.events.map((e,i)=>({id:i,nom:e[0],groupe:e[1],unite:e[2],min:!!e[3]}));
 /* épreuves de route (10 km, semi, marathon, 100 km…) : rattachées au hors stade ; elles restent dans les records du club */
 const ROUTE_EV=new Set(EV.filter(e=>/route|marathon/i.test(e.nom)).map(e=>e.id));
-const CATS=['EA','PO','BE','MI','CA','JU','ES','SE','M0','M1','M2','M3','M4','M5','M6','M7'];
-const CATNOM={EA:'EA',PO:'PO',BE:'BE',MI:'MI',CA:'CA',JU:'JU',ES:'ES',SE:'SE',M0:'M0',M1:'M1',M2:'M2',M3:'M3',M4:'M4',M5:'M5',M6:'M6',M7:'M7'};
+const CATS=['EA','PO','BE','MI','CA','JU','ES','SE','M1','M2','M3','M4','M5','M6','M7'];      /* les M0 (35-39 ans) comptent avec les seniors */
+const CATNOM={EA:'EA',PO:'PO',BE:'BE',MI:'MI',CA:'CA',JU:'JU',ES:'ES',SE:'SE',M1:'M1',M2:'M2',M3:'M3',M4:'M4',M5:'M5',M6:'M6',M7:'M7'};
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const MIN_N=30;
 const fr=(n,d=0)=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -1419,7 +1441,7 @@ function renderAthlete(){
       else if(sC.n>=MIN_N&&pC.rankA<=3)FM.push({o:10+pC.rankA,b:'<span class="badge top">Top 3 cat.</span>',t:`${esc(EV[l.ev].nom)}, ${ordinal(pC.rankA,ft(l.sx))} en ${l.r[2]}`})});
     FM.sort((x,y)=>x.o-y.o)}
   if(hsAll.length){const t1=hsAll.filter(r=>r.q===1).length,t3=hsAll.filter(r=>T3F(r.f)).length,t10=hsAll.filter(r=>T10F(r.f)).length;
-    if(t10)FM.push({o:99,b:'<span class="badge top">Hors stade</span>',t:`${t1?`${t1} TOP 1 · `:''}${t3} TOP 3 · ${t10} TOP 10 sur ${fr(hsAll.length)} courses`})}
+    if(t10)FM.push({o:99,b:'<span class="badge top">Hors stade</span>',t:`${t1?`${t1} TOP 1 · `:''}${t3?`${t3} TOP 3 · `:''}${t10} TOP 10 sur ${fr(hsAll.length)} courses`})}
   let sd=`<div class="carte"><h2>Dernières performances</h2>${der.map(x=>`<div class="dp"><div><b>${x.t}</b><small>${x.o}</small></div><span>${x.v}</span></div>`).join('')}</div>`;
   if(FM.length)sd+=`<div class="carte"><h2>Faits marquants</h2>${FM.map(x=>`<div class="fm">${x.b}<span>${x.t}</span></div>`).join('')}</div>`;
   h+=`<div class="fiche-grid"><div class="fg-main">${m}</div><aside class="fg-side">${sd}</aside></div>`;
@@ -1474,7 +1496,7 @@ if(CONTACT_RGPD){const c=document.getElementById('rgpd-contact');if(c)c.innerHTM
 function ageAt(date,a){const b=BIRTH[a];if(!b)return null;const y=Math.floor(date/10000),m=Math.floor(date/100)%100,d=date%100;
   const y0=m>=9?y:y-1;const f=Math.min(.99,Math.max(0,(Date.UTC(y,m-1,d)-Date.UTC(y0,8,1))/864e5/366));return Math.max(0,saison(date)-b-8)+f}
 const NOMS_CAT=['EA1','EA2','PO1','PO2','BE1','BE2','MI1','MI2','CA1','CA2','JU1','JU2','ES1','ES2','ES3'];
-function catLabel(s){const age=s+8;if(age<=22)return NOMS_CAT[s]||('EA'+age);if(age<35)return 'SE '+age;return 'M'+Math.min(7,Math.floor((age-35)/5))+' '+age}
+function catLabel(s){const age=s+8;if(age<=22)return NOMS_CAT[s]||('EA'+age);if(age<40)return 'SE '+age;return 'M'+Math.min(7,Math.floor((age-35)/5))+' '+age}
 const bandCache=new Map();
 /* bande glissante : pour chaque point du temps (pas de 2 mois), 80 % des performances des athlètes situés à +/- 2 mois de ce stade de leur carrière (fenêtre de 4 mois) ; minimum 10 performances */
 function bande(ev,sx){const k=ev*2+sx;if(bandCache.has(k))return bandCache.get(k);
@@ -1659,7 +1681,7 @@ function renderComparer(){
 /* ---------- onglet RECORDS DU CLUB (tout le classeur, y compris les records absents de l'historique SI-FFA) ---------- */
 const RA=D.recall||[];
 const GRP_ORDRE=['Sprint','Haies','1/2 Fond','Fond et Hors Stade','Marche','Sauts','Lancers','Epreuves Combinées','Sprint - Relais'];
-const CAT_J=['EA','PO','BE','MI','CA','JU','ES','SE'],CAT_M=['VE','M0','M1','M2','M3','M4','M5','M6','M7'];
+const CAT_J=['EA','PO','BE','MI','CA','JU','ES','SE'],CAT_M=['VE','M1','M2','M3','M4','M5','M6','M7'];
 const FAMS=[['courses','Courses',g=>['Sprint','Haies','1/2 Fond','Fond et Hors Stade'].includes(g)],['marche','Marche',g=>g==='Marche'],['sauts','Sauts',g=>g==='Sauts'],['lancers','Lancers',g=>g==='Lancers'],['combi','Combinées',g=>g==='Epreuves Combinées'],['relais','Relais',null]];
 const famDe=r=>r[10]||r[0]==='Sprint - Relais'?'relais':(FAMS.find(f=>f[2]&&f[2](r[0]))||[])[0]||'courses';
 const rcOrd=new Map();RA.forEach(r=>{const k=r[0]+'|'+r[1];if(!rcOrd.has(k))rcOrd.set(k,rcOrd.size)});
@@ -1732,7 +1754,7 @@ function renderRecords(){
   $('#rc-filtres-box').hidden=!fa.length;$('#rc-filtres').innerHTML=fa.join('');$('#rc-filtres').querySelectorAll('a[data-x]').forEach(a=>a.onclick=e=>{e.preventDefault();rcF[a.dataset.x]=null;renderRecords()});
   const fam=FAMS.find(f=>f[0]===rcF.fam);
   $('#rc-titre').textContent=`Records · ${fam[1]}${rcF.sx==='*'?'':rcF.sx==='1'?' · Femmes':' · Hommes'}${rcF.cats==='m'?' · Masters':''}`;
-  $('#rc-note').innerHTML=`${rcF.ev?`<span class="badge top">Épreuve : ${esc(rcF.ev)} <a href="#" id="rc-ev-x" style="color:inherit" title="Retirer le filtre">✕</a></span> `:''}${fr(L.length)} record${L.length>1?'s':''} · toucher un record ouvre l'épreuve.<details><summary>Légende</summary>${rcF.vue==='grille'&&rcF.fam!=='relais'?'<span style="background:var(--vert);color:#fff;padding:1px 6px;border-radius:4px">Case verte</span> : record du club, toutes catégories confondues. <span style="background:#ffe9a8;box-shadow:inset 0 0 0 2px var(--soleil);padding:1px 6px;border-radius:4px">Surbrillance jaune</span> : record établi dans les 3 derniers mois (depuis le '+fmtDateC(rcCoupe)+').  * : non contrôlé dans SI-FFA (record des PDF conservé tel quel, ou résultat lu sur athle.fr).<br>':''}Pastilles de la liste : <span class="badge top">SI-FFA</span> confirmé par l'historique, <span class="badge" style="background:var(--sable);color:var(--noir)">PDF seul</span> non retrouvé, <span class="badge pb">PDF</span> relais ou non vérifiable.</details>`;
+  $('#rc-note').innerHTML=`${rcF.ev?`<span class="badge top">Épreuve : ${esc(rcF.ev)} <a href="#" id="rc-ev-x" style="color:inherit" title="Retirer le filtre">✕</a></span> `:''}${fr(L.length)} record${L.length>1?'s':''} · toucher un record ouvre l'épreuve.<details><summary>Légende</summary>Les M0 (35-39 ans) comptent avec les seniors (SE) ; les Masters commencent à M1 (40 ans).<br>${rcF.vue==='grille'&&rcF.fam!=='relais'?'<span style="background:var(--vert);color:#fff;padding:1px 6px;border-radius:4px">Case verte</span> : record du club, toutes catégories confondues. <span style="background:#ffe9a8;box-shadow:inset 0 0 0 2px var(--soleil);padding:1px 6px;border-radius:4px">Surbrillance jaune</span> : record établi dans les 3 derniers mois (depuis le '+fmtDateC(rcCoupe)+').  * : non contrôlé dans SI-FFA (record des PDF conservé tel quel, ou résultat lu sur athle.fr).<br>':''}Pastilles de la liste : <span class="badge top">SI-FFA</span> confirmé par l'historique, <span class="badge" style="background:var(--sable);color:var(--noir)">PDF seul</span> non retrouvé, <span class="badge pb">PDF</span> relais ou non vérifiable.</details>`;
   {const x=$('#rc-ev-x');if(x)x.onclick=e=>{e.preventDefault();rcF.ev=null;renderRecords()}}
   const T=$('#rc-table');
   if(!L.length)T.innerHTML='<div class="vide">Aucun record pour cette sélection. Essaie un autre sexe, « Masters » ou efface la recherche.</div>';
@@ -1751,7 +1773,7 @@ function renderRecords(){
     }else{
     let h='<table class="rc-grid"><thead><tr><th>Épreuve</th>'+cats.map(c=>`<th>${rcCat(c)}</th>`).join('')+'</tr></thead><tbody>';let g0=null;
     keys.forEach(k=>{const rr=rows.get(k),r0=rr[0];
-      if(rcF.fam==='courses'&&r0[0]!==g0){g0=r0[0];h+=`<tr class="sep"><td colspan="${cats.length+1}">${esc(g0==='1/2 Fond'?'Demi-fond':g0==='Fond et Hors Stade'?'Fond et hors stade':g0)}</td></tr>`}
+      if(rcF.fam==='courses'&&r0[0]!==g0){g0=r0[0];h+=`<tr class="sep"><td colspan="${cats.length+1}"><span>${esc(g0==='1/2 Fond'?'Demi-fond':g0==='Fond et Hors Stade'?'Fond et hors stade':g0)}</span></td></tr>`}
       h+=`<tr><td><b>${LEn(r0[1],r0[2])}</b> <span class="chip">${r0[2]===1?'F':r0[2]===0?'H':'Mixte'}</span></td>`;
       cats.forEach(c=>{const r=rr.find(x=>x[3]===c);if(!r){h+='<td class="c vide">·</td>';return}
         h+=`<td class="c${rcRecent(r)?' new':''}${rcEstTop(r)?' top':''}${rcPdf(r)?' pdf':''}" data-i="${RA.indexOf(r)}" title="${esc(r[1]+' · '+rcCat(r[3])+'\n'+r[4]+' · '+r[5]+'\n'+rcDate(r)+(r[7]?' · '+r[7]:''))}"><b>${esc(r[4])}</b><div class="s n"><span class="nm">${LAn(nomRec(r[5]),esc(abrege(nomRec(r[5]))))}</span>${clb(r[14])}</div><div class="s">${rcMoisAn(r)}</div></td>`});
@@ -2109,6 +2131,33 @@ $('#lien').onclick=()=>{const u=location.href.split('#')[0]+hashEtat();const ok=
   const repli=()=>{try{const t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();const r=document.execCommand('copy');t.remove();if(r)ok();else prompt('Lien à copier :',u)}catch(e){prompt('Lien à copier :',u)}};
   try{navigator.clipboard.writeText(u).then(ok,repli)}catch(e){repli()}};
 try{history.scrollRestoration='manual'}catch(e){}
+/* ---------- réglettes de défilement horizontal des tableaux larges (ordinateur) ---------- */
+(function(){
+  const suivis=new WeakMap();let prevu=0;
+  function poser(box){
+    const faire=c=>{const b=document.createElement('div');b.className='regl '+c;b.setAttribute('aria-hidden','true');b.tabIndex=-1;b.appendChild(document.createElement('div'));return b};
+    const o={haut:faire('haut'),bas:faire('bas')};suivis.set(box,o);
+    box.before(o.haut);box.after(o.bas);
+    const tous=[box,o.haut,o.bas];
+    tous.forEach(x=>x.addEventListener('scroll',()=>tous.forEach(y=>{if(y!==x&&Math.abs(y.scrollLeft-x.scrollLeft)>1)y.scrollLeft=x.scrollLeft}),{passive:true}));
+    return o}
+  /* grille des records : les intitulés de colonnes sont repris dans la réglette du haut, qui suit le défilement de la page */
+  function tetes(box,haut,large){
+    const ths=large?[...box.querySelectorAll('table.rc-grid thead th')]:[];haut.classList.toggle('tetes',ths.length>0);
+    const x0=ths.length?ths[0].offsetLeft:0;
+    const h=ths.map((t,i)=>i?`<span style="left:${t.offsetLeft-x0}px;width:${t.offsetWidth}px">${esc(t.textContent)}</span>`:`<b style="width:${t.offsetWidth}px">${esc(t.textContent)}</b>`).join('');
+    if(haut._h!==h){haut._h=h;haut.firstChild.innerHTML=h}}
+  function mesurer(){
+    prevu=0;
+    document.querySelectorAll('.tab-scroll').forEach(box=>{
+      if(!box.clientWidth)return;
+      const large=box.scrollWidth-box.clientWidth>4&&box.offsetHeight>380;      /* un tableau court garde sa barre habituelle */
+      let o=suivis.get(box);if(!o){if(!large)return;o=poser(box)}
+      box.classList.toggle('regle',large);tetes(box,o.haut,large);
+      [o.haut,o.bas].forEach(b=>{b.classList.toggle('on',large);const w=box.scrollWidth+'px';if(b.firstChild.style.width!==w)b.firstChild.style.width=w;if(large)b.scrollLeft=box.scrollLeft})})}
+  const planifier=()=>{if(!prevu)prevu=requestAnimationFrame(mesurer)};
+  new MutationObserver(planifier).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
+  addEventListener('resize',planifier);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(planifier);planifier()})();
 remplirListeAth();
 showOnglet(lireAdresse());
 addEventListener('popstate',e=>{const s=e.state;if(!s||!s.o)return;histRestore=true;

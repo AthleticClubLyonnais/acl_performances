@@ -16,7 +16,7 @@ Le script s'arrête (code 1) sans rien écrire si un contrôle échoue ; --force
 import argparse, collections, csv, datetime, hashlib, json, os, re, sys, urllib.request
 
 import gold, silver
-from records_masters import completer_masters
+from records_masters import completer_masters, regrouper_m0
 from noms_affichage import noms_relais, prenom_nom
 
 from athletics_performance.club_records import (
@@ -30,7 +30,7 @@ from athletics_performance.rules import is_wind_legal, siffa_masters_bracket
 from athletics_performance.outdoor import build_outdoor_results
 from athletics_performance.siffa import build_club_results
 
-from acl_settings import ACL_PERIODES, ETIQUETTES   # réglages propres à l'ACL (la bibliothèque est générique)
+from acl_settings import ACL_PERIODES, CATEGORIES_REGROUPEES, ETIQUETTES   # réglages propres à l'ACL (la bibliothèque est générique)
 
 SEX_IDX = {"M": 0, "F": 1, "X": 2}   # codes harmonisés du package → indices du JSON du dashboard
 
@@ -71,6 +71,7 @@ def construire_donnees(H, RECS, EX, relais_patches=None, relais_events=(), relai
             k = siffa_masters_bracket(h.category, h.birth_year, h.date)
             if k is None: continue
             cat = 'M%d' % k
+        cat = CATEGORIES_REGROUPEES.get(cat, cat)      # M0 → SE
         di = h.date_int
         ev = h.event
         if ev not in evs: evs[ev] = len(evs)
@@ -91,8 +92,17 @@ def construire_donnees(H, RECS, EX, relais_patches=None, relais_events=(), relai
         attente = 1 if h.source == silver.BASE else 0      # lue sur athle.fr, pas encore confirmée par SI-FFA (*)
         rows.append([evs[ev], SEX_IDX[h.sex], cat, round(h.value, 2), di, aths[key][0], places[pl], wv, ci, pt, nv, attente])
         textes.append(h.perf_text)
-    # Masters : records de tranche (M0…M7) absents du classeur, calculés depuis les données ; « Masters » (VE) = meilleur des tranches
-    RECS, n_tranches, n_masters = completer_masters(list(RECS), rows, textes, evs, aths, places, mn)
+    # M0 regroupés avec les seniors : records du classeur aussi (année de naissance de l'athlète, retrouvée par son nom ; homonymes écartés)
+    nes = collections.defaultdict(set)
+    for key, (_, nm) in aths.items():
+        if key in births: nes[tk(nm)].add(births[key].most_common(1)[0][0])
+    def naissance_de(nom):
+        s = nes.get(tk(nom or ''), ())
+        return next(iter(s)) if len(s) == 1 else None
+    RECS, n_se, n_ve_m0 = regrouper_m0(list(RECS), naissance_de, mn)
+    construire_donnees.m0 = (n_se, n_ve_m0)
+    # Masters : records de tranche (M1…M7) absents du classeur, calculés depuis les données ; « Masters » (VE) = meilleur des tranches
+    RECS, n_tranches, n_masters = completer_masters(RECS, rows, textes, evs, aths, places, mn)
     construire_donnees.masters = (n_tranches, n_masters)
     # noms des records (classeur : « Nom Prénom », casse variable) → « Prénom NOM » : d'abord l'écriture exacte d'un athlète connu des données
     # (mêmes mots, quel que soit l'ordre), à défaut la règle de noms_affichage.prenom_nom
@@ -193,6 +203,7 @@ def construire_hors_stade(rows, H, EX, CLUBS=ETIQUETTES):
         return d[v]
     out = []
     for r in oh.results:
+        cat = CATEGORIES_REGROUPEES.get(r.category) or ('SE' if siffa_masters_bracket(r.category, r.birth_year, r.date) == 0 else r.category)      # M0 → SE, anciens libellés (VE, MA…) compris
         mode = EX.mode(r.licence)
         if mode == 'supprime': continue
         nm = EX.label(r.licence) if mode == 'anonyme' else (r.first_name.title() + ' ' + r.last_name.upper()).strip()
@@ -200,7 +211,7 @@ def construire_hors_stade(rows, H, EX, CLUBS=ETIQUETTES):
         a = ix('a', (r.athlete_key, nm, sx))
         out.append([DISC[r.discipline], r.date_int, a, ix('e', r.event[:40]), ix('c', r.course_name), ix('l', r.city.title()),
                     r.place or 0, round(r.value, 1) if r.value else 0, round(r.distance_km, 2) if r.distance_km else 0,
-                    r.category, sx, r.flags, CLUBS.index(r.origin_club) if r.origin_club in CLUBS else 0])
+                    cat, sx, r.flags, CLUBS.index(r.origin_club) if r.origin_club in CLUBS else 0])
     return {'athletes': [[k[1], k[2]] for k in idx['a']], 'courses': list(idx['c']), 'lieux': list(idx['l']),
             'epreuves': list(idx['e']), 'rows': out}
 

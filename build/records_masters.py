@@ -1,8 +1,11 @@
 """Records Masters dérivés des données.
 
+Au club, les M0 (35-39 ans) comptent avec les seniors (`acl_settings.CATEGORIES_REGROUPEES`) : leurs performances arrivent ici déjà en `SE`,
+et `regrouper_m0` fait de même pour les records du classeur. Les tranches Masters vont donc de M1 (40 ans) à M7.
+
 Le classeur des records (issu des PDF historiques) n'a souvent qu'un record « Vétérans » (`VE`, toutes tranches) ; seules quelques épreuves
-(10 km route…) ont un record par tranche d'âge (`VEM0`…`VEM7` = Masters M0…M7). Or les données SI-FFA donnent l'année de naissance de chaque
-athlète, donc la tranche de chaque performance (`M0`…`M7`, voir `athletics_performance.siffa_masters_bracket`).
+(10 km route…) ont un record par tranche d'âge (`VEM1`…`VEM7` = Masters M1…M7). Or les données SI-FFA donnent l'année de naissance de chaque
+athlète, donc la tranche de chaque performance (`M1`…`M7`, voir `athletics_performance.siffa_masters_bracket`).
 
 `completer_masters` ajoute donc, pour chaque épreuve du classeur, le meilleur résultat valide (vent régulier) de chaque tranche qui n'a pas
 de record dans le classeur, puis aligne le record « Masters » (`VE`, toutes tranches) sur le meilleur record de tranche : il ne peut pas être
@@ -11,8 +14,10 @@ construction à partir des données, ils ne sont pas stockés dans la mémoire d
 """
 
 import dataclasses
+import datetime
 import re
 
+from athletics_performance.rules import masters_bracket
 
 _MASTER = re.compile(r"^M\d$")
 SEXES = ("M", "F")
@@ -20,6 +25,54 @@ SEXES = ("M", "F")
 
 def _mieux(a, b, bas):
     return a < b - 1e-9 if bas else a > b + 1e-9
+
+
+def _est_m0(r, naissance):
+    """Le record a-t-il été établi entre 35 et 39 ans ? False si l'année de naissance ou la date est inconnue (ou si l'année seule ne tranche pas)."""
+    d = str(r.date_record or "")
+    if not naissance or not re.match(r"^\d{4}", d):
+        return False
+    an = int(d[:4])
+    mois = (int(d[5:7]),) if re.match(r"^\d{4}-\d{2}", d) else (1, 12)
+    return all(masters_bracket(naissance, datetime.date(an, m, 15)) == 0 for m in mois)
+
+
+def regrouper_m0(recs, naissance_de, mn):
+    """Records du classeur, M0 regroupés avec les seniors ; renvoie (records, nombre de records seniors relevés, nombre de « Masters » écartés).
+
+    - un record `VEM0` disparaît ; s'il est meilleur que le record `SE`, il le remplace (en gardant sa clé, pour la mémoire des records) ;
+    - un record « Masters » (`VE`) établi par un M0 n'est plus un record Masters : même traitement, et `completer_masters` recrée ensuite le
+      record Masters à partir des tranches M1 et plus. Si l'âge est inconnu, le record est conservé.
+
+    naissance_de : fonction nom d'athlète → année de naissance (ou None) ; mn : {épreuve: True si le plus petit est le meilleur}.
+    """
+    sortie, candidats, ecartes = [], [], 0
+    for r in recs:
+        if r.exists and r.is_individual and r.sex in SEXES:
+            if r.category == "VEM0":
+                candidats.append(r)
+                continue
+            if r.category == "VE" and _est_m0(r, naissance_de(r.athlete)):
+                candidats.append(r)
+                ecartes += 1
+                continue
+        elif r.category == "VEM0":
+            continue
+        sortie.append(r)
+    releves = set()
+    for c in candidats:
+        if c.value_effective in (None, ""):
+            continue
+        bas = bool(mn.get(c.event, c.better_is != "max"))
+        j = next((i for i, r in enumerate(sortie) if r.event == c.event and r.sex == c.sex and r.category == "SE" and r.is_individual), None)
+        if j is None:
+            sortie.append(dataclasses.replace(c, category="SE", key=""))
+        elif not sortie[j].exists or sortie[j].value_effective in (None, "") or _mieux(float(c.value_effective), float(sortie[j].value_effective), bas):
+            sortie[j] = dataclasses.replace(c, category="SE", key=sortie[j].key)
+        else:
+            continue
+        releves.add((c.event, c.sex))
+    return sortie, len(releves), ecartes
 
 
 def _decrire(modele, categorie, x, texte, noms, lieux, verification):

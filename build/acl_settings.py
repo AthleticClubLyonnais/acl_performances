@@ -33,6 +33,10 @@ ACL_PERIODES = (
 # couleurs du modèle (classes CSS k1 à k4) : ne pas le changer sans adapter template.html.
 ETIQUETTES = ("", "ACL", "ACD", "ACM", "ACT")
 
+# Catégories regroupées dans une autre (statistiques, records, hors stade, PDF) : au club, les M0 (35-39 ans)
+# comptent avec les seniors ; la partie Masters commence donc à M1 (40 ans).
+CATEGORIES_REGROUPEES = {"M0": "SE"}
+
 # Base athle.fr : nombre de semaines relues à chaque génération, pour compléter les exports SI-FFA
 # (qui ne sont pas téléchargés tous les jours). SI-FFA reste prioritaire.
 SEMAINES_BASE_ATHLE = 4
